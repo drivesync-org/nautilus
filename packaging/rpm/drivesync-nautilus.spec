@@ -1,0 +1,29 @@
+Name: drivesync-nautilus
+Version: 0.1.0
+Release: 1%{?dist}
+Summary: DriveSync integration for Nautilus
+License: GPL-3.0-or-later
+URL: https://github.com/rafatosta/drivesync-nautilus
+Source0: %{name}-%{version}.tar.gz
+BuildRequires: rust
+BuildRequires: cargo
+BuildRequires: gcc
+BuildRequires: make
+BuildRequires: pkgconfig(libnautilus-extension-4)
+BuildRequires: pkgconfig(gio-unix-2.0)
+BuildRequires: pkgconfig(gmodule-2.0)
+Requires: nautilus
+%description
+Native Nautilus extension showing DriveSync managed roots.
+%prep
+%autosetup
+%build
+%make_build
+%check
+make test
+%install
+%make_install EXTDIR=%{_libdir}/nautilus/extensions-4
+%files
+%doc README.md
+%{_libdir}/nautilus/extensions-4/libdrivesync-nautilus.so
+%{_datadir}/icons/hicolor/scalable/emblems/emblem-drivesync.svg

@@ -1,0 +1,22 @@
+name: Fedora RPM
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        fedora: [43, 44]
+    container: fedora:${{ matrix.fedora }}
+    steps:
+      - run: dnf install -y git rpm-build rust cargo gcc make nautilus-devel glib2-devel pkgconf-pkg-config
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p ~/rpmbuild/SOURCES
+          git archive --prefix=drivesync-nautilus-0.1.0/ HEAD | gzip > ~/rpmbuild/SOURCES/drivesync-nautilus-0.1.0.tar.gz
+          rpmbuild -ba packaging/rpm/drivesync-nautilus.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drivesync-nautilus-fc${{ matrix.fedora }}
+          path: /root/rpmbuild/RPMS/**/*.rpm

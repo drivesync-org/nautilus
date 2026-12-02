@@ -1,0 +1,2 @@
+# Development
+Keep Rust core independent of Nautilus ABI. Confine native glue to adapter.c. Never block the Nautilus main context on IPC or file I/O. Do not expose or log sensitive paths unnecessarily. Use Fedora target libraries for builds, not the Flatpak SDK. Run make test and make before claiming validation. Document established contracts, not future implementation plans. English code and commits.
