@@ -18,6 +18,12 @@ The first invocation downloads the Fedora base image and installs build dependen
 
 The source archive includes tracked working-tree files, including uncommitted edits. Stage new source files before building; untracked files are excluded. A tracked file missing from disk causes the build to fail. The scripts do not require a clean Git tree.
 
+## Visual Studio Code
+
+Open the repository folder in VS Code. Select **Build RPM (Podman)** in Run and Debug and press F5. This runs `make rpm` in the integrated terminal using the built-in JavaScript debugger's no-debug launch mode; it does not debug Nautilus or require Node.js as a build dependency.
+
+Alternatively, press Ctrl+Shift+B to run the default **Build RPM** task without the launch configuration. Both commands use the default Fedora target from the Makefile. Packages appear in the same `dist/` directory. Podman and Make must be accessible from the VS Code environment.
+
 ## Installation and verification
 
 Install only the main package matching the host distribution and architecture, not debug packages:
