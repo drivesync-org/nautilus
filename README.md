@@ -19,3 +19,7 @@ nautilus -q
 ```
 
 The extension requires a compatible DriveSync Files1 D-Bus service.
+
+## Development
+
+See [Package builds](docs/BUILD.md) for local build and packaging instructions.

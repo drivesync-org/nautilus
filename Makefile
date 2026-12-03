@@ -16,3 +16,11 @@ install: all
 clean:
 	cargo clean
 	rm -rf build
+
+FEDORA ?= 44
+.PHONY: rpm packages
+rpm:
+	bash scripts/build.sh fedora $(FEDORA)
+packages:
+	bash scripts/build.sh fedora 43
+	bash scripts/build.sh fedora 44

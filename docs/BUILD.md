@@ -1,0 +1,40 @@
+# Package builds
+
+The local build and GitHub Actions use the same Podman image definition and scripts. The host needs Podman, Git, Bash and Make. The container supplies the target distribution's native development libraries.
+
+## Fedora
+
+From the repository root:
+
+```sh
+make rpm FEDORA=44
+make rpm FEDORA=43
+make packages
+```
+
+Alternatively, run `bash scripts/build.sh fedora 44` without Make.
+
+The first invocation downloads the Fedora base image and installs build dependencies. Subsequent builds reuse cached image layers. The container is removed after each run. Binary RPMs are copied to `dist/fedora-44/` or `dist/fedora-43/`. The source tree is mounted read-only; compilation takes place in a temporary RPM build directory. On SELinux hosts the bind mounts use shared container labels.
+
+The source archive includes tracked working-tree files, including uncommitted edits. Stage new source files before building; untracked files are excluded. A tracked file missing from disk causes the build to fail. The scripts do not require a clean Git tree.
+
+## Installation and verification
+
+Install only the main package matching the host distribution and architecture, not debug packages:
+
+```sh
+sudo dnf install ./dist/fedora-44/drivesync-nautilus-0.1.0-1.fc44.*.rpm
+nautilus -q
+```
+
+For a standalone integration test, stop DriveSync and run `python3 tests/mock_service.py ~/DriveSync-Teste` after creating that directory (requires python3-gobject). Open its parent in Nautilus and check the emblem and context menu. Stop the mock to check removal.
+
+## Build organization
+
+- `containers/`: distribution-specific dependencies.
+- `scripts/build.sh`: container target selection and execution.
+- `scripts/build-rpm.sh`: RPM source archive, build, tests and artifact collection.
+- `packaging/rpm/`: RPM metadata and installation layout.
+- `dist/`: generated packages, excluded from Git.
+
+Supported targets are Fedora 43 and 44, using the host CPU architecture. Other targets are rejected. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
