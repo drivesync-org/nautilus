@@ -7,14 +7,15 @@ The local build and GitHub Actions use the same Podman image definition and scri
 From the repository root:
 
 ```sh
+make rpm # Fedora 45 (default)
 make rpm FEDORA=44
 make rpm FEDORA=43
 make packages
 ```
 
-Alternatively, run `bash scripts/build.sh fedora 44` without Make.
+Alternatively, run `bash scripts/build.sh fedora 45` without Make.
 
-The first invocation downloads the Fedora base image and installs build dependencies. Subsequent builds reuse cached image layers. The container is removed after each run. Binary RPMs are copied to `dist/fedora-44/` or `dist/fedora-43/`. The source tree is mounted read-only; compilation takes place in a temporary RPM build directory. On SELinux hosts the bind mounts use shared container labels.
+The first invocation downloads the Fedora base image and installs build dependencies. Subsequent builds reuse cached image layers. The container is removed after each run. Binary RPMs are copied to `dist/fedora-45/`, `dist/fedora-44/` or `dist/fedora-43/`. The source tree is mounted read-only; compilation takes place in a temporary RPM build directory. On SELinux hosts the bind mounts use shared container labels.
 
 The source archive includes tracked working-tree files, including uncommitted edits. Stage new source files before building; untracked files are excluded. A tracked file missing from disk causes the build to fail. The scripts do not require a clean Git tree.
 
@@ -29,7 +30,7 @@ Alternatively, press Ctrl+Shift+B to run the default **Build RPM** task without 
 Install only the main package matching the host distribution and architecture, not debug packages:
 
 ```sh
-sudo dnf install ./dist/fedora-44/drivesync-nautilus-0.1.0-1.fc44.*.rpm
+sudo dnf install ./dist/fedora-45/drivesync-nautilus-0.1.0-1.fc45.*.rpm
 nautilus -q
 ```
 
@@ -43,4 +44,4 @@ For a standalone integration test, stop DriveSync and run `python3 tests/mock_se
 - `packaging/rpm/`: RPM metadata and installation layout.
 - `dist/`: generated packages, excluded from Git.
 
-Supported targets are Fedora 43 and 44, using the host CPU architecture. Other targets are rejected. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
+Supported targets are Fedora 43, 44 and 45, using the host CPU architecture. Other targets are rejected. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
