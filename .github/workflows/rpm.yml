@@ -12,11 +12,17 @@ jobs:
     steps:
       - run: dnf install -y git rpm-build rust cargo gcc make nautilus-devel glib2-devel pkgconf-pkg-config
       - uses: actions/checkout@v4
-      - run: |
-          mkdir -p ~/rpmbuild/SOURCES
-          git archive --prefix=drivesync-nautilus-0.1.0/ HEAD | gzip > ~/rpmbuild/SOURCES/drivesync-nautilus-0.1.0.tar.gz
-          rpmbuild -ba packaging/rpm/drivesync-nautilus.spec
+      - name: Build RPM
+        shell: bash
+        run: |
+          set -euo pipefail
+          topdir="$GITHUB_WORKSPACE/rpmbuild"
+          mkdir -p "$topdir/SOURCES"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive --format=tar.gz --prefix=drivesync-nautilus-0.1.0/ -o "$topdir/SOURCES/drivesync-nautilus-0.1.0.tar.gz" HEAD
+          tar -tzf "$topdir/SOURCES/drivesync-nautilus-0.1.0.tar.gz" > /dev/null
+          rpmbuild --define "_topdir $topdir" -ba packaging/rpm/drivesync-nautilus.spec
       - uses: actions/upload-artifact@v4
         with:
           name: drivesync-nautilus-fc${{ matrix.fedora }}
-          path: /root/rpmbuild/RPMS/**/*.rpm
+          path: rpmbuild/RPMS/**/*.rpm
+          if-no-files-found: error
