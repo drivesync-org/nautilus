@@ -12,7 +12,7 @@ test:
 install: all
 	test -n "$(EXTDIR)"
 	install -Dm755 build/libdrivesync-nautilus.so "$(DESTDIR)$(EXTDIR)/libdrivesync-nautilus.so"
-	install -Dm644 data/emblem-drivesync.svg "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems/emblem-drivesync.svg"
+	for icon in data/emblem-drivesync*.svg; do install -Dm644 "$icon" "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems/${icon##*/}"; done
 clean:
 	cargo clean
 	rm -rf build
