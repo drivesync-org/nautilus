@@ -4,7 +4,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-fedora}"
 version="${2:-45}"
 case "$target:$version" in
-    fedora:43|fedora:44|fedora:45) ;;
+    fedora:44|fedora:45|fedora:rawhide) ;;
     *) echo "Unsupported build target: $target:$version" >&2; exit 2 ;;
 esac
 image="localhost/drivesync-nautilus-build:$target-$version"

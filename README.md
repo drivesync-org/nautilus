@@ -4,8 +4,9 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/rafatosta/drivesync
 
 ## Features
 
-- DriveSync emblems on managed root folders.
-- **Open DriveSync** context menu action.
+- Synchronized, pending, attention and inactive emblems on managed root folders.
+- State-aware context actions on root folders and their backgrounds.
+- Cached root identification when the service is stopped.
 - Support for multiple synchronization roots.
 - Dynamic updates of managed folders through D-Bus.
 
@@ -22,4 +23,4 @@ The extension requires a compatible DriveSync Files1 D-Bus service.
 
 ## Development
 
-See [Package builds](docs/BUILD.md) for local build and packaging instructions.
+See [D-Bus contract](docs/DBUS.md) and [Package builds](docs/BUILD.md) for local build and packaging instructions.

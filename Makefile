@@ -12,7 +12,8 @@ test:
 install: all
 	test -n "$(EXTDIR)"
 	install -Dm755 build/libdrivesync-nautilus.so "$(DESTDIR)$(EXTDIR)/libdrivesync-nautilus.so"
-	install -Dm644 data/emblem-drivesync.svg "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems/emblem-drivesync.svg"
+	install -d "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems"
+	install -m644 data/emblem-drivesync*.svg "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems/"
 clean:
 	cargo clean
 	rm -rf build
@@ -22,6 +23,6 @@ FEDORA ?= 45
 rpm:
 	bash scripts/build.sh fedora $(FEDORA)
 packages:
-	bash scripts/build.sh fedora 43
 	bash scripts/build.sh fedora 44
 	bash scripts/build.sh fedora 45
+	bash scripts/build.sh fedora rawhide
