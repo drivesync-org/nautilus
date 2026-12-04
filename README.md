@@ -12,12 +12,9 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/rafatosta/drivesync
 
 ## Installation
 
-Download the RPM for your Fedora version from [GitHub Actions](https://github.com/rafatosta/drivesync-nautilus/actions) and install it:
+Download the RPM matching your Fedora release from [GitHub Actions](https://github.com/rafatosta/drivesync-nautilus/actions/workflows/rpm.yml).
 
-```bash
-sudo dnf install ./drivesync-nautilus-*.rpm
-nautilus -q
-```
+See [Installation and updates](docs/INSTALL.md) for installation, upgrades, same-version reinstalls, unsigned development RPMs and restarting Nautilus.
 
 The extension requires a compatible DriveSync Files1 D-Bus service.
 
