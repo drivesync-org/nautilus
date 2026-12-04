@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="addon">
+  <id>com.rtosta.DriveSync.Nautilus</id>
+  <extends>org.gnome.Nautilus</extends>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>DriveSync Nautilus</name>
+  <summary>DriveSync integration for GNOME Files</summary>
+  <summary xml:lang="pt_BR">Integração do DriveSync com o GNOME Files</summary>
+  <description>
+    <p>Integrates DriveSync with the Nautilus file manager, displaying synchronization status emblems on managed root folders and providing context menu actions to open DriveSync.</p>
+    <p>A compatible DriveSync desktop service is required for live synchronization information.</p>
+  </description>
+  <description xml:lang="pt_BR">
+    <p>Integra o DriveSync ao gerenciador de arquivos Nautilus, exibindo emblemas de estado nas pastas raiz gerenciadas e ações no menu de contexto para abrir o DriveSync.</p>
+    <p>Um serviço desktop compatível do DriveSync é necessário para informações de sincronização em tempo real.</p>
+  </description>
+  <developer id="com.rtosta.DriveSync"><name>DriveSync Project</name></developer>
+  <icon type="stock">com.rtosta.DriveSync.Nautilus</icon>
+  <url type="homepage">https://drivesync-org.github.io/</url>
+  <url type="bugtracker">https://github.com/rafatosta/drivesync-nautilus/issues</url>
+  <releases>
+    <release version="0.1.0" type="development"/>
+  </releases>
+</component>

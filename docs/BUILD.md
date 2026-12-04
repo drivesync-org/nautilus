@@ -45,3 +45,7 @@ For a standalone integration test, stop DriveSync and run `python3 tests/mock_se
 - `dist/`: generated packages, excluded from Git.
 
 Supported targets are Fedora 44, 45 and Rawhide, using the host CPU architecture. Other targets are rejected. Rawhide is experimental: its CI job is allowed to fail without blocking numbered Fedora builds. Matrix jobs run independently. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
+
+## AppStream metadata and package icon
+
+The add-on metadata is in `data/com.rtosta.DriveSync.Nautilus.metainfo.xml`. Replace the placeholder SVG at `data/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg` with the final artwork, keeping its filename. The Makefile and RPM spec install both files into the standard AppStream and hicolor directories. No desktop launcher is installed. Software-center visibility depends on the store and repository AppStream catalog support; installing the RPM alone does not guarantee a catalog listing.

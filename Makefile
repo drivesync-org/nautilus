@@ -14,6 +14,8 @@ install: all
 	install -Dm755 build/libdrivesync-nautilus.so "$(DESTDIR)$(EXTDIR)/libdrivesync-nautilus.so"
 	install -d "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems"
 	install -m644 data/emblem-drivesync*.svg "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/emblems/"
+	install -Dm644 data/com.rtosta.DriveSync.Nautilus.metainfo.xml "$(DESTDIR)$(PREFIX)/share/metainfo/com.rtosta.DriveSync.Nautilus.metainfo.xml"
+	install -Dm644 data/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg "$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg"
 clean:
 	cargo clean
 	rm -rf build

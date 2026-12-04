@@ -24,6 +24,8 @@ make test
 %install
 %make_install EXTDIR=%{_libdir}/nautilus/extensions-4
 %files
-%doc README.md docs/DBUS.md
+%doc README.md docs/DBUS.md docs/INSTALL.md
 %{_libdir}/nautilus/extensions-4/libdrivesync-nautilus.so
 %{_datadir}/icons/hicolor/scalable/emblems/emblem-drivesync*.svg
+%{_datadir}/metainfo/com.rtosta.DriveSync.Nautilus.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg
