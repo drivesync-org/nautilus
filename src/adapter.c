@@ -20,6 +20,7 @@ static guint status_signal;
 static guint64 status_revision;
 static gboolean status_ready;
 static gboolean online;
+static gboolean roots_ready;
 static gboolean active = TRUE;
 static guint watch_id, signal_id;
 static GDBusConnection *connection;
@@ -90,6 +91,7 @@ static void apply(GVariant *value) {
     if (ds_replace(revision, (const char *const *)next)) {
         gchar **old = roots;
         roots = next;
+        roots_ready = TRUE;
         save_cache();
         invalidate(old);
         invalidate(roots);
@@ -108,8 +110,9 @@ static void clear_service(void) {
     g_clear_pointer(&owner, g_free);
     ds_reset();
     online = FALSE;
+    roots_ready = FALSE;
     status_ready = FALSE;
-    g_hash_table_remove_all(states);
+    if (states) g_hash_table_remove_all(states);
     if (roots) ds_replace(0, (const char *const *)roots);
     invalidate(roots);
 }
@@ -125,7 +128,7 @@ static void reply(GObject *source, GAsyncResult *result, gpointer data) {
 static void changed(GDBusConnection *c, const gchar *sender, const gchar *path,
                     const gchar *iface, const gchar *signal, GVariant *params, gpointer data) {
     (void)c; (void)path; (void)iface; (void)signal; (void)data;
-    if (g_strcmp0(sender, owner) == 0) apply(params);
+    if (active && owner && g_strcmp0(sender, owner) == 0) apply(params);
 }
 static void apply_status(GVariant *value) {
     guint64 revision;
@@ -157,6 +160,7 @@ static void status_changed(GDBusConnection *c, const gchar *sender, const gchar 
 }
 static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique, gpointer data) {
     (void)name; (void)data;
+    if (!active) return;
     clear_service();
     connection = g_object_ref(c);
     owner = g_strdup(unique);
@@ -176,10 +180,10 @@ static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique,
 }
 static void vanished(GDBusConnection *c, const gchar *name, gpointer data) {
     (void)c; (void)name; (void)data;
-    clear_service();
+    if (active) clear_service();
 }
 static gchar *root_path(NautilusFileInfo *info) {
-    if (!nautilus_file_info_is_directory(info) || nautilus_file_info_is_gone(info)) return NULL;
+    if (!active || !nautilus_file_info_is_directory(info) || nautilus_file_info_is_gone(info)) return NULL;
     GFile *location = nautilus_file_info_get_location(info);
     if (!location) return NULL;
     gchar *path = g_file_get_path(location);
@@ -190,11 +194,12 @@ static gchar *root_path(NautilusFileInfo *info) {
 }
 typedef struct { const gchar *emblem, *label, *action; } Presentation;
 static Presentation presentation(const gchar *path) {
-    const gchar *state = g_hash_table_lookup(states, path);
+    const gchar *state = states && status_ready && roots_ready ? g_hash_table_lookup(states, path) : NULL;
     if (!online) return (Presentation){"emblem-drivesync-inactive", "DriveSync is not running", "open"};
     if (g_strcmp0(state, "synced") == 0) return (Presentation){"emblem-drivesync-synced", "Files synchronized — Open DriveSync", "open"};
     if (g_strcmp0(state, "pending") == 0) return (Presentation){"emblem-drivesync-pending", "Resolve problems in DriveSync", "problems"};
-    return (Presentation){"emblem-drivesync-attention", "Check synchronization in DriveSync", "problems"};
+    if (g_strcmp0(state, "attention") == 0) return (Presentation){"emblem-drivesync-attention", "Check synchronization in DriveSync", "problems"};
+    return (Presentation){roots_ready ? EMBLEM : NULL, "Open DriveSync", "open"};
 }
 typedef struct { GObject parent; } DriveSyncProvider;
 typedef struct { GObjectClass parent; } DriveSyncProviderClass;
@@ -207,23 +212,31 @@ static NautilusOperationResult update(NautilusInfoProvider *provider, NautilusFi
     GClosure *closure, NautilusOperationHandle **handle) {
     (void)provider; (void)closure; (void)handle;
     gchar *path = root_path(info);
-    if (path) { nautilus_file_info_add_emblem(info, presentation(path).emblem); g_free(path); }
+    if (path) { Presentation p = presentation(path); if (p.emblem) nautilus_file_info_add_emblem(info, p.emblem); g_free(path); }
     return NAUTILUS_OPERATION_COMPLETE;
+}
+static void launch_app(void) {
+    GAppInfo *app = G_APP_INFO(g_desktop_app_info_new("com.rtosta.DriveSync.desktop"));
+    if (!app) return;
+    g_app_info_launch(app, NULL, NULL, NULL);
+    g_object_unref(app);
+}
+static void open_reply(GObject *source, GAsyncResult *result, gpointer data) {
+    guint64 requested = *(guint64 *)data;
+    g_free(data);
+    GVariant *value = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, NULL);
+    if (!value && active && requested == generation) launch_app();
+    if (value) g_variant_unref(value);
 }
 static void activate(NautilusMenuItem *item, gpointer data) {
     (void)data;
+    if (!active) return;
     const gchar *path = g_object_get_data(G_OBJECT(item), "root");
-    if (online && connection && owner && path) {
-        g_dbus_connection_call(connection, owner, OBJECT, IFACE, "OpenRoot", g_variant_new("(ss)", path, presentation(path).action), NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, cancel, NULL, NULL);
-    }
-    GAppInfo *app = G_APP_INFO(g_desktop_app_info_new("com.rtosta.DriveSync.desktop"));
-    if (!app) return;
-    GError *error = NULL;
-    if (!g_app_info_launch(app, NULL, NULL, &error)) {
-        g_warning("DriveSync launch failed: %s", error->message);
-        g_clear_error(&error);
-    }
-    g_object_unref(app);
+    if (online && connection && owner && path && roots_ready && status_ready) {
+        guint64 *requested = g_new(guint64, 1);
+        *requested = generation;
+        g_dbus_connection_call(connection, owner, OBJECT, IFACE, "OpenRoot", g_variant_new("(ss)", path, presentation(path).action), G_VARIANT_TYPE("()"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, cancel, open_reply, requested);
+    } else launch_app();
 }
 static GList *root_menu(NautilusFileInfo *info) {
     gchar *path = root_path(info);
@@ -249,6 +262,7 @@ static void drivesync_provider_init(DriveSyncProvider *self) { (void)self; }
 static void drivesync_provider_class_init(DriveSyncProviderClass *klass) { (void)klass; }
 static void drivesync_provider_class_finalize(DriveSyncProviderClass *klass) { (void)klass; }
 G_MODULE_EXPORT void nautilus_module_initialize(GTypeModule *module) {
+    active = TRUE;
     drivesync_provider_register_type(module);
     /* Async callbacks must remain executable for the process lifetime. */
     g_type_module_use(module);

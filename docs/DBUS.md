@@ -12,7 +12,7 @@ Interface: com.rtosta.DriveSync.Files1
 | RootStatesChanged | (ta{ss}) | Complete replacement |
 | OpenRoot | in (ss), no output | Absolute root path and action: open or problems |
 
-State tokens: synced, pending, attention. Unknown or missing state is attention.
+Unknown or missing states use the generic root emblem when roots are confirmed, without a synchronization warning.
 Inactive is derived from bus name absence, not a producer token. Closing a window
 does not imply inactivity. Revisions are monotonic independently for each stream
 within one owner lifetime. Signals must contain complete snapshots. Root paths must
@@ -28,3 +28,7 @@ Run tests/mock_service.py with three existing absolute directory paths on a sess
 without DriveSync running. Inspect the three emblems and context menus in Nautilus.
 Stop the mock and check inactive emblems; restart Nautilus and check cached roots.
 Restart the mock with a different root list and check removal of old emblems.
+
+## Compatibility and failure isolation
+
+Root discovery and state discovery are independent optional capabilities. A confirmed root without a recognized state retains the generic emblem and Open DriveSync action. Unconfirmed roots while the service is present have no state emblem. Cached roots retain the inactive emblem when the service is absent. Only an explicit `attention` state produces the attention emblem. Missing methods, invalid replies, timeouts and launch failures are handled silently. OpenRoot failure falls back to launching the desktop application; stale replies are ignored. No synchronous D-Bus queries are performed by Nautilus callbacks.
