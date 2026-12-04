@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fedora: ['43', '44', '45', 'rawhide']
+        fedora: ['44', '45', 'rawhide']
     steps:
       - uses: actions/checkout@v4
       - name: Install Podman
