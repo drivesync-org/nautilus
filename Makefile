@@ -25,3 +25,4 @@ packages:
 	bash scripts/build.sh fedora 43
 	bash scripts/build.sh fedora 44
 	bash scripts/build.sh fedora 45
+	bash scripts/build.sh fedora rawhide

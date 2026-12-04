@@ -5,9 +5,11 @@ permissions:
 jobs:
   rpm:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.fedora == 'rawhide' }}
     strategy:
+      fail-fast: false
       matrix:
-        fedora: [43, 44, 45]
+        fedora: ['43', '44', '45', 'rawhide']
     steps:
       - uses: actions/checkout@v4
       - name: Install Podman
@@ -20,6 +22,6 @@ jobs:
         run: bash scripts/build.sh fedora ${{ matrix.fedora }}
       - uses: actions/upload-artifact@v4
         with:
-          name: drivesync-nautilus-fc${{ matrix.fedora }}
+          name: drivesync-nautilus-${{ matrix.fedora == 'rawhide' && 'rawhide' || format('fc{0}', matrix.fedora) }}
           path: dist/fedora-${{ matrix.fedora }}/*.rpm
           if-no-files-found: error
