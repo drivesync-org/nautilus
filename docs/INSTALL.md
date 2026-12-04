@@ -2,6 +2,23 @@
 
 Download the RPM artifact matching your Fedora release and architecture from [GitHub Actions](https://github.com/rafatosta/drivesync-nautilus/actions/workflows/rpm.yml) and extract the ZIP archive. Open a terminal in the extracted directory. Install only the main `drivesync-nautilus` package; `debuginfo` and `debugsource` packages are optional and intended for debugging.
 
+## Downloading the ZIP artifact
+
+1. Open the RPM workflow linked above.
+2. Select a successful workflow run for the desired branch or commit.
+3. In the Artifacts section, download the archive matching your Fedora release (for example, `drivesync-nautilus-fc45`). GitHub may require you to sign in.
+4. Extract the ZIP and open a terminal in the extracted directory.
+
+The archive contains three RPM packages:
+
+| Package | Purpose | Required |
+| --- | --- | --- |
+| `drivesync-nautilus` | Nautilus extension | Yes |
+| `drivesync-nautilus-debuginfo` | Debugging symbols | No |
+| `drivesync-nautilus-debugsource` | Source files for debugging | No |
+
+Do not install all RPMs with `./*.rpm` for normal use. If you intentionally install debugging packages, update them alongside the main package to the matching build. Otherwise, they can be omitted or removed independently.
+
 The examples below use Fedora 45, x86_64 and version 0.1.0-1. Substitute the actual filename for your build.
 
 ## Installation
@@ -46,3 +63,26 @@ rpm -q drivesync-nautilus
 ```
 
 Open Files again from the desktop or run `nautilus`. No system reboot or prior uninstall is required. DriveSync-specific functionality depends on the compatible D-Bus service being available.
+
+## Uninstalling
+
+Remove the extension:
+
+```bash
+sudo dnf remove drivesync-nautilus
+nautilus -q
+```
+
+If you previously installed the optional debugging packages, remove those as well (specify only installed packages):
+
+```bash
+sudo dnf remove drivesync-nautilus-debuginfo drivesync-nautilus-debugsource
+```
+
+Check which packages remain installed:
+
+```bash
+rpm -qa 'drivesync-nautilus*'
+```
+
+No signature bypass is needed for removal. Uninstalling the extension does not uninstall DriveSync itself or delete synchronized files.
