@@ -3,7 +3,7 @@ Version: 0.1.0
 Release: 1%{?dist}
 Summary: DriveSync integration for Nautilus
 License: GPL-3.0-or-later
-URL: https://github.com/rafatosta/drivesync-nautilus
+URL: https://github.com/drivesync-org/nautilus
 Source0: %{name}-%{version}.tar.gz
 BuildRequires: rust
 BuildRequires: cargo

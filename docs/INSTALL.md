@@ -1,6 +1,6 @@
 # Installing and updating on Fedora
 
-Download the RPM artifact matching your Fedora release and architecture from [GitHub Actions](https://github.com/rafatosta/drivesync-nautilus/actions/workflows/rpm.yml) and extract the ZIP archive. Open a terminal in the extracted directory. Install only the main `drivesync-nautilus` package; `debuginfo` and `debugsource` packages are optional and intended for debugging.
+Download the RPM artifact matching your Fedora release and architecture from [GitHub Actions](https://github.com/drivesync-org/nautilus/actions/workflows/rpm.yml) and extract the ZIP archive. Open a terminal in the extracted directory. Install only the main `drivesync-nautilus` package; `debuginfo` and `debugsource` packages are optional and intended for debugging.
 
 ## Downloading the ZIP artifact
 

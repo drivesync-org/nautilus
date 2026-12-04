@@ -18,7 +18,7 @@
   <developer id="com.rtosta.DriveSync"><name>DriveSync Project</name></developer>
   <icon type="stock">com.rtosta.DriveSync.Nautilus</icon>
   <url type="homepage">https://drivesync-org.github.io/</url>
-  <url type="bugtracker">https://github.com/rafatosta/drivesync-nautilus/issues</url>
+  <url type="bugtracker">https://github.com/drivesync-org/nautilus/issues</url>
   <releases>
     <release version="0.1.0" type="development"/>
   </releases>
