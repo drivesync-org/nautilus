@@ -16,8 +16,10 @@ Download the RPM matching your Fedora release from [GitHub Actions](https://gith
 
 See [Installation and updates](docs/INSTALL.md) for installation, upgrades, same-version reinstalls, unsigned development RPMs, removal and restarting Nautilus.
 
-The extension requires a compatible DriveSync Files1 D-Bus service.
+Live status requires a compatible DriveSync Files1 D-Bus service. Enable **Share Synchronization Details** in DriveSync preferences under Background → Desktop Integration. Cached roots can still be identified when the service is stopped.
 
 ## Development
+
+Clone the repository with `git clone https://github.com/drivesync-org/nautilus.git` and enter `nautilus`.
 
 See [D-Bus contract](docs/DBUS.md) and [Package builds](docs/BUILD.md) for local build and packaging instructions.

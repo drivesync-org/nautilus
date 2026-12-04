@@ -30,9 +30,11 @@ Alternatively, press Ctrl+Shift+B to run the default **Build RPM** task without 
 Install only the main package matching the host distribution and architecture, not debug packages:
 
 ```sh
-sudo dnf install ./dist/fedora-45/drivesync-nautilus-0.1.0-1.fc45.*.rpm
+sudo dnf install ./dist/fedora-45/drivesync-nautilus-0.1.0-1.fc45.x86_64.rpm
 nautilus -q
 ```
+
+Replace the example filename with the actual package for your architecture. For unsigned local builds or same-version reinstalls, follow [Installation and updates](INSTALL.md#unsigned-development-rpms).
 
 For a standalone integration test, stop DriveSync and run `python3 tests/mock_service.py ~/DriveSync-Teste` after creating that directory (requires python3-gobject). Open its parent in Nautilus and check the emblem and context menu. Stop the mock to check inactive emblems.
 
@@ -48,4 +50,4 @@ Supported targets are Fedora 44, 45 and Rawhide, using the host CPU architecture
 
 ## AppStream metadata and package icon
 
-The add-on metadata is in `data/com.rtosta.DriveSync.Nautilus.metainfo.xml`. Replace the placeholder SVG at `data/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg` with the final artwork, keeping its filename. The Makefile and RPM spec install both files into the standard AppStream and hicolor directories. No desktop launcher is installed. Software-center visibility depends on the store and repository AppStream catalog support; installing the RPM alone does not guarantee a catalog listing.
+The add-on metadata is in `data/com.rtosta.DriveSync.Nautilus.metainfo.xml`. The package icon is stored at `data/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg`; keep its filename when replacing the artwork. The Makefile and RPM spec install both files into the standard AppStream and hicolor directories. No desktop launcher is installed. Software-center visibility depends on the store and repository AppStream catalog support; installing the RPM alone does not guarantee a catalog listing.
