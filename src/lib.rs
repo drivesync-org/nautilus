@@ -53,3 +53,33 @@ mod tests {
         }
     }
 }
+
+/// True only for descendants of an explicitly published synchronization root.
+/// The adapter supplies a valid NUL-terminated native UTF-8 path or null.
+#[no_mangle]
+pub unsafe extern "C" fn ds_in_root(path: *const c_char) -> bool {
+    if path.is_null() { return false; }
+    let Ok(s) = CStr::from_ptr(path).to_str() else { return false; };
+    ROOTS.with(|r| r.borrow().paths.iter().any(|root| {
+        let path = std::path::Path::new(s);
+        path != root && path.starts_with(root)
+            && !path.components().any(|part| matches!(part, std::path::Component::ParentDir))
+    }))
+}
+
+#[cfg(test)]
+mod file_tests {
+    use super::*;
+    use std::ffi::CString;
+    #[test]
+    fn descendant_scope_is_component_bounded() {
+        ds_reset();
+        let root = CString::new("/home/test/Drive").unwrap();
+        unsafe {
+            ds_replace(1, [root.as_ptr(), std::ptr::null()].as_ptr());
+            for (path, expected) in [("/home/test/Drive/file.pdf.dsync", true), ("/home/test/Drive-other/file", false), ("/home/test/Drive/../outside", false), ("/home/test/Drive", false)] {
+                assert_eq!(ds_in_root(CString::new(path).unwrap().as_ptr()), expected);
+            }
+        }
+    }
+}

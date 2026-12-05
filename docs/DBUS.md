@@ -32,3 +32,12 @@ Restart the mock with a different root list and check removal of old emblems.
 ## Compatibility and failure isolation
 
 Root discovery and state discovery are independent optional capabilities. A confirmed root without a recognized state retains the generic emblem and Open DriveSync action. Unconfirmed roots while the service is present have no state emblem. Cached roots retain the inactive emblem when the service is absent. Only an explicit `attention` state produces the attention emblem. Missing methods, invalid replies, timeouts and launch failures are handled silently. OpenRoot failure falls back to launching the desktop application; stale replies are ignored. No synchronous D-Bus queries are performed by Nautilus callbacks.
+
+`Files1.GetFileStates(as paths) -> a(sssd)` returns requested absolute local paths,
+Engine item state, content availability and transfer fraction (`-1` when unknown).
+Requests are bounded to 256 paths. The adapter batches asynchronous requests and
+refreshes visible entries; no filesystem operation or synchronization decision is
+performed by the extension. A `remote-only` item can also be `synced`. The optional
+DriveSync column displays current transfer progress. Column visibility is not an
+active progress-capability acknowledgement, so the application retains native
+activation notifications.
