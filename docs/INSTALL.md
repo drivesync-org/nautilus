@@ -1,5 +1,17 @@
 # Installing and updating on Fedora
 
+Supported packaging targets are Fedora 44, 45 and Rawhide (x86_64). Rawhide is experimental. The extension uses the native Nautilus 4 ABI and the production DriveSync Flatpak; it does not require the application to be running or installed to load.
+
+For repository installation, after the first tagged COPR build:
+
+```sh
+sudo dnf copr enable rafatosta/drivesync
+sudo dnf install drivesync-nautilus
+nautilus -q
+```
+
+Update with `sudo dnf upgrade`. COPR signs repository packages. [GitHub Releases](https://github.com/drivesync-org/nautilus/releases) provide standalone RPMs and SHA256 checksums; those RPMs are unsigned. Branch artifacts are for development.
+
 Download the RPM artifact matching your Fedora release and architecture from [GitHub Actions](https://github.com/drivesync-org/nautilus/actions/workflows/rpm.yml) and extract the ZIP archive. Open a terminal in the extracted directory. Install only the main `drivesync-nautilus` package; `debuginfo` and `debugsource` packages are optional and intended for debugging.
 
 ## Downloading the ZIP artifact
@@ -86,3 +98,7 @@ rpm -qa 'drivesync-nautilus*'
 ```
 
 No signature bypass is needed for removal. Uninstalling the extension does not uninstall DriveSync itself or delete synchronized files.
+
+Enable **Share Synchronization Details** under DriveSync → Preferences → Desktop Integration for roots and per-file status. This shares local paths and names with session applications. Turning it off clears published roots and live file details; cached root markers are cleared after a successful empty root reply. GNOME Shell basic health does not require this option.
+
+With the production Flatpak, verify window close (background status remains), application quit (only inactive cached root markers remain), restart (fresh owner revisions), privacy off (no managed roots or file details), and absence before opening Files (no automatic DriveSync launch). Removing this extension does not interrupt synchronization.

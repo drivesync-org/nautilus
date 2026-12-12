@@ -18,9 +18,9 @@ does not imply inactivity. Revisions are monotonic independently for each stream
 within one owner lifetime. Signals must contain complete snapshots. Root paths must
 match exactly across streams. The extension never activates the service for queries.
 OpenRoot is a user action; desktop application launch is also attempted as fallback.
-The legacy root-only producer remains usable but cannot confirm synchronization.
+Unavailable optional methods cannot confirm synchronization.
 Root paths (not states) are cached privately in the user cache directory; a successful
-empty root snapshot clears the cache. No descendants are classified in this version.
+empty root snapshot clears the cache. Descendants are queried through GetFileStates as described below.
 
 ## Manual smoke test
 
@@ -41,3 +41,12 @@ performed by the extension. A `remote-only` item can also be `synced`. The optio
 DriveSync column displays current transfer progress. Column visibility is not an
 active progress-capability acknowledgement, so the application retains native
 activation notifications.
+
+Root `checking` is neutral, `syncing` indicates running mutations, `synced` indicates healthy idle operation, `pending` indicates intervention, and `attention` indicates a concrete problem. Unknown states retain the generic management emblem. Omitted paths in complete file replies clear previously cached file status.
+
+For transport acceptance against the installed production Flatpak, run `make
+live-test`, quit DriveSync normally, then start it within 60 seconds. The observer
+requires initial connection, cleared live state on owner loss and reconnection.
+It uses the actual asynchronous adapter but stubs Nautilus file-info lookup;
+visual emblems and menus still require a real Nautilus session. It prints counts,
+never paths. Do not run it against a mock while claiming production acceptance.

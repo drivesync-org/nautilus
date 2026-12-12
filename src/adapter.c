@@ -42,25 +42,36 @@ static void invalidate_file(const gchar *path) {
     g_object_unref(location);
 }
 typedef struct { guint64 generation; gchar **paths; } FileRequest;
+static void apply_file_states(GVariant *value, gchar **paths) {
+    GHashTable *received = g_hash_table_new(g_str_hash, g_str_equal);
+    GVariantIter *iter;
+    const gchar *path, *state, *availability;
+    gdouble progress;
+    g_variant_get(value, "(a(sssd))", &iter);
+    while (g_variant_iter_next(iter, "(&s&s&sd)", &path, &state, &availability, &progress)) {
+        if (!g_strv_contains((const gchar *const *)paths, path) || !ds_in_root(path)) continue;
+        g_hash_table_add(received, (gpointer)path);
+        FileState *previous = g_hash_table_lookup(file_states, path);
+        gboolean changed = !previous || g_strcmp0(previous->state, state) || g_strcmp0(previous->availability, availability) || previous->progress != progress;
+        FileState *next = g_new0(FileState, 1);
+        next->state = g_strdup(state); next->availability = g_strdup(availability); next->progress = progress;
+        g_hash_table_replace(file_states, g_strdup(path), next);
+        if (changed) invalidate_file(path);
+    }
+    // A complete reply may omit paths after privacy or configuration changes.
+    for (gchar **p = paths; *p; ++p) {
+        if (!g_hash_table_contains(received, *p) && g_hash_table_remove(file_states, *p))
+            invalidate_file(*p);
+    }
+    g_hash_table_unref(received);
+    g_variant_iter_free(iter);
+}
 static void file_reply(GObject *source, GAsyncResult *result, gpointer data) {
     FileRequest *request = data;
     GVariant *value = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, NULL);
     if (active && request->generation == generation) file_request_busy = FALSE;
-    if (value && active && request->generation == generation && file_states) {
-        GVariantIter *iter;
-        const gchar *path, *state, *availability;
-        gdouble progress;
-        g_variant_get(value, "(a(sssd))", &iter);
-        while (g_variant_iter_next(iter, "(&s&s&sd)", &path, &state, &availability, &progress)) {
-            FileState *previous = g_hash_table_lookup(file_states, path);
-            gboolean changed = !previous || g_strcmp0(previous->state, state) || g_strcmp0(previous->availability, availability) || previous->progress != progress;
-            FileState *next = g_new0(FileState, 1);
-            next->state = g_strdup(state); next->availability = g_strdup(availability); next->progress = progress;
-            g_hash_table_replace(file_states, g_strdup(path), next);
-            if (changed) invalidate_file(path);
-        }
-        g_variant_iter_free(iter);
-    }
+    if (value && active && request->generation == generation && file_states)
+        apply_file_states(value, request->paths);
     if (value) g_variant_unref(value);
     g_strfreev(request->paths); g_free(request);
 }
@@ -169,6 +180,13 @@ static void apply(GVariant *value) {
         gchar **old = roots;
         roots = next;
         roots_ready = TRUE;
+        if (file_states) {
+            GHashTableIter iter; gpointer key;
+            g_hash_table_iter_init(&iter, file_states);
+            while (g_hash_table_iter_next(&iter, &key, NULL)) invalidate_file(key);
+            g_hash_table_remove_all(file_states);
+        }
+        if (file_pending) g_hash_table_remove_all(file_pending);
         save_cache();
         invalidate(old);
         invalidate(roots);
@@ -282,6 +300,8 @@ static Presentation presentation(const gchar *path) {
     const gchar *state = states && status_ready && roots_ready ? g_hash_table_lookup(states, path) : NULL;
     if (!online) return (Presentation){"emblem-drivesync-inactive", "DriveSync is not running", "open"};
     if (g_strcmp0(state, "synced") == 0) return (Presentation){"emblem-drivesync-synced", "Files synchronized — Open DriveSync", "open"};
+    if (g_strcmp0(state, "syncing") == 0) return (Presentation){"emblem-synchronizing", "Synchronizing — Open DriveSync", "open"};
+    if (g_strcmp0(state, "checking") == 0) return (Presentation){EMBLEM, "Checking files — Open DriveSync", "open"};
     if (g_strcmp0(state, "pending") == 0) return (Presentation){"emblem-drivesync-pending", "Resolve problems in DriveSync", "problems"};
     if (g_strcmp0(state, "attention") == 0) return (Presentation){"emblem-drivesync-attention", "Check synchronization in DriveSync", "problems"};
     return (Presentation){roots_ready ? EMBLEM : NULL, "Open DriveSync", "open"};

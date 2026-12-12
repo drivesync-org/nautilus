@@ -3,3 +3,6 @@
 *.rpm
 /dist/
 /rpmbuild/
+
+__pycache__/
+*.pyc

@@ -7,8 +7,11 @@ build/libdrivesync-nautilus.so: src/adapter.c src/lib.rs Cargo.toml Cargo.lock
 	cargo build --release --locked --offline
 	mkdir -p build
 	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS) -Wl,-z,defs
-test:
+test: all
 	cargo test --locked --offline
+	$(CC) $(CFLAGS) -o build/test-adapter tests/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
+	build/test-adapter
+	python3 -m unittest discover -s tests -p 'test_release.py'
 install: all
 	test -n "$(EXTDIR)"
 	install -Dm755 build/libdrivesync-nautilus.so "$(DESTDIR)$(EXTDIR)/libdrivesync-nautilus.so"
@@ -28,3 +31,8 @@ packages:
 	bash scripts/build.sh fedora 44
 	bash scripts/build.sh fedora 45
 	bash scripts/build.sh fedora rawhide
+
+.PHONY: live-test
+live-test: all
+	$(CC) $(CFLAGS) -o build/test-live tests/live.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
+	build/test-live

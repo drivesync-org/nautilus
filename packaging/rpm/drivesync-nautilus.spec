@@ -1,5 +1,5 @@
 Name: drivesync-nautilus
-Version: 0.1.0
+Version: 0.1.0~alpha.1
 Release: 1%{?dist}
 Summary: DriveSync integration for Nautilus
 License: GPL-3.0-or-later
@@ -9,6 +9,7 @@ BuildRequires: rust
 BuildRequires: cargo
 BuildRequires: gcc
 BuildRequires: make
+BuildRequires: python3
 BuildRequires: pkgconfig(libnautilus-extension-4)
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(gmodule-2.0)
@@ -24,6 +25,7 @@ make test
 %install
 %make_install EXTDIR=%{_libdir}/nautilus/extensions-4
 %files
+%license LICENSE
 %doc README.md docs/DBUS.md docs/INSTALL.md
 %{_libdir}/nautilus/extensions-4/libdrivesync-nautilus.so
 %{_datadir}/icons/hicolor/scalable/emblems/emblem-drivesync*.svg

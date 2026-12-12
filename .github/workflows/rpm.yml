@@ -1,27 +1,28 @@
 name: Fedora RPM
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   rpm:
-    runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.fedora == 'rawhide' }}
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         fedora: ['44', '45', 'rawhide']
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install Podman
-        run: |
-          if ! command -v podman >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y podman
-          fi
-      - name: Build RPM
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Build and test RPM
         run: bash scripts/build.sh fedora ${{ matrix.fedora }}
       - uses: actions/upload-artifact@v4
         with:
-          name: drivesync-nautilus-${{ matrix.fedora == 'rawhide' && 'rawhide' || format('fc{0}', matrix.fedora) }}
+          name: drivesync-nautilus-fedora-${{ matrix.fedora }}
           path: dist/fedora-${{ matrix.fedora }}/*.rpm
           if-no-files-found: error

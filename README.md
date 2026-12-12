@@ -1,6 +1,6 @@
 # DriveSync Nautilus
 
-DriveSync Nautilus integrates [DriveSync](https://github.com/rafatosta/drivesync) with the GNOME Files (Nautilus) file manager, providing visual identification of managed folders and direct access to the application.
+DriveSync Nautilus integrates [DriveSync](https://github.com/drivesync-org/drivesync) with the GNOME Files (Nautilus) file manager, providing visual identification of managed folders and direct access to the application.
 
 ## Features
 
@@ -12,14 +12,16 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/rafatosta/drivesync
 
 ## Installation
 
-Download the RPM matching your Fedora release from [GitHub Actions](https://github.com/drivesync-org/nautilus/actions/workflows/rpm.yml).
+For Fedora 44, 45 and Rawhide, enable `rafatosta/drivesync` with `sudo dnf copr enable rafatosta/drivesync`, then install with `sudo dnf install drivesync-nautilus`. Packages require the first successful tagged COPR build. Tagged RPMs and checksums are also published to [GitHub Releases](https://github.com/drivesync-org/nautilus/releases); branch artifacts remain available in [Actions](https://github.com/drivesync-org/nautilus/actions/workflows/rpm.yml).
 
 See [Installation and updates](docs/INSTALL.md) for installation, upgrades, same-version reinstalls, unsigned development RPMs, removal and restarting Nautilus.
 
-Live status requires a compatible DriveSync Files1 D-Bus service. Enable **Share Synchronization Details** in DriveSync preferences under Background → Desktop Integration. Cached roots can still be identified when the service is stopped.
+Live status requires a compatible DriveSync Files1 D-Bus service. Enable **Share Synchronization Details** in DriveSync preferences under Desktop Integration. Cached roots can still be identified when the service is stopped.
 
 ## Development
 
 Clone the repository with `git clone https://github.com/drivesync-org/nautilus.git` and enter `nautilus`.
 
 See [D-Bus contract](docs/DBUS.md) and [Package builds](docs/BUILD.md) for local build and packaging instructions.
+
+The production `com.rtosta.DriveSync` Flatpak works independently of the extension. Closing the window keeps live status while the background process runs. Quitting clears live states and leaves only cached root markers with an inactive emblem; restarting reconnects automatically. Queries never launch DriveSync. The Devel profile and KDE/Dolphin are outside this Alpha.

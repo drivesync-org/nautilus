@@ -46,8 +46,30 @@ For a standalone integration test, stop DriveSync and run `python3 tests/mock_se
 - `packaging/rpm/`: RPM metadata and installation layout.
 - `dist/`: generated packages, excluded from Git.
 
-Supported targets are Fedora 44, 45 and Rawhide, using the host CPU architecture. Other targets are rejected. Rawhide is experimental: its CI job is allowed to fail without blocking numbered Fedora builds. Matrix jobs run independently. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
+Supported targets are Fedora 44, 45 and Rawhide, using the host CPU architecture. Other targets are rejected. Rawhide is experimental, but its CI job must pass along with numbered Fedora builds before a release. Matrix jobs run independently. The image tags and distribution repositories are not pinned to immutable snapshots; local and CI builds share the procedure, not a guarantee of byte-identical artifacts. Native Nautilus runtime validation is separate from package compilation.
 
 ## AppStream metadata and package icon
 
 The add-on metadata is in `data/com.rtosta.DriveSync.Nautilus.metainfo.xml`. The package icon is stored at `data/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg`; keep its filename when replacing the artwork. The Makefile and RPM spec install both files into the standard AppStream and hicolor directories. No desktop launcher is installed. Software-center visibility depends on the store and repository AppStream catalog support; installing the RPM alone does not guarantee a catalog listing.
+
+## Tagged releases and COPR
+
+`VERSION` defines the SemVer identity. The release tag must equal `v<VERSION>`.
+Update VERSION, Cargo.toml, Cargo.lock and the spec together before a future release. Prereleases map to
+RPM tilde versions (`0.1.0-alpha.1` → `0.1.0~alpha.1`); stable releases sort later.
+SemVer build metadata is retained with `+` and must not change release precedence.
+The Cargo crate version matches the release identity.
+
+The tag workflow validates identity, builds/tests Fedora 44, 45 and Rawhide,
+submits the Fedora 45 SRPM to all three x86_64 chroots in `rafatosta/drivesync`,
+waits for success, then publishes RPM/SRPM assets and SHA256 checksums in GitHub
+Releases. Alpha/RC tags create prereleases, never latest. All matrix targets gate
+publication; a completed COPR submission cannot be rolled back by a later failure.
+
+Create the GitHub environment `copr` with `COPR_LOGIN` and `COPR_TOKEN` for a
+COPR API token authorized for the project. Restrict it to intended release tags.
+Only the GitHub publish job receives contents write permission. Credentials must
+never enter the repository. No tag or publication is performed by branch builds.
+
+`SRPM_ONLY=1 bash scripts/build-rpm.sh dist/source` prepares an SRPM without
+native compilation. Container builds include both binary and source packages.

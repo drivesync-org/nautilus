@@ -1,7 +1,8 @@
 [package]
 name = "drivesync-nautilus"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
+license = "GPL-3.0-or-later"
 [lib]
 crate-type = ["staticlib"]
 [profile.release]

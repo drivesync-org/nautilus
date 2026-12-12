@@ -1,0 +1,93 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'drivesync-org/nautilus'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_release.py'
+      - id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 scripts/release-metadata.py "$RELEASE_TAG"
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ['44', '45', 'rawhide']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y podman
+      - run: bash scripts/build.sh fedora ${{ matrix.fedora }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drivesync-nautilus-fedora-${{ matrix.fedora }}
+          path: dist/fedora-${{ matrix.fedora }}/*.rpm
+          if-no-files-found: error
+  copr:
+    needs: [validate, build]
+    runs-on: ubuntu-24.04
+    environment: copr
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: drivesync-nautilus-fedora-45
+          path: artifacts
+      - name: Submit validated source RPM to COPR and wait
+        env:
+          COPR_LOGIN: ${{ secrets.COPR_LOGIN }}
+          COPR_TOKEN: ${{ secrets.COPR_TOKEN }}
+        shell: bash
+        run: |
+          test -n "$COPR_LOGIN" && test -n "$COPR_TOKEN"
+          python3 -m venv "$RUNNER_TEMP/copr-venv"
+          "$RUNNER_TEMP/copr-venv/bin/pip" install copr-cli
+          config="$RUNNER_TEMP/copr.conf"
+          trap 'rm -f "$config"' EXIT
+          umask 077
+          printf '[copr-cli]\nlogin = %s\ntoken = %s\ncopr_url = https://copr.fedorainfracloud.org\n' "$COPR_LOGIN" "$COPR_TOKEN" > "$config"
+          "$RUNNER_TEMP/copr-venv/bin/copr-cli" --config "$config" build \
+            --chroot fedora-44-x86_64 --chroot fedora-45-x86_64 \
+            --chroot fedora-rawhide-x86_64 rafatosta/drivesync artifacts/*.src.rpm
+  publish:
+    needs: [validate, build, copr]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: drivesync-nautilus-fedora-*
+          path: artifacts
+          merge-multiple: true
+      - name: Publish verified tag assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum *.rpm > SHA256SUMS
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$RELEASE_TAG" *.rpm SHA256SUMS --verify-tag \
+            --title "drivesync-nautilus $RELEASE_TAG" --generate-notes "${flags[@]}"
