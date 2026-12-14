@@ -4,7 +4,9 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/drivesync-org/drive
 
 ## Features
 
-- Synchronized, pending, attention and inactive emblems on managed root folders.
+- Synchronized, synchronizing, pending, attention and inactive emblems on managed root folders.
+- Exception-only emblems on files: synchronizing, conflict or attention, and online-only; healthy local files stay unmarked.
+- Symbolic emblems recolored by the GTK theme, legible in light and dark styles.
 - State-aware context actions on root folders and their backgrounds.
 - Cached root identification when the service is stopped.
 - Support for multiple synchronization roots.

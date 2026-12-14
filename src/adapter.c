@@ -15,7 +15,14 @@ extern bool ds_in_root(const char *path);
 #define BUS "com.rtosta.DriveSync.Desktop"
 #define OBJECT "/com/rtosta/DriveSync/Files"
 #define IFACE "com.rtosta.DriveSync.Files1"
-#define EMBLEM "emblem-drivesync"
+/* Nautilus draws emblems at 16 px with a dim style, so they are symbolic and theme-recolored. */
+#define EMBLEM "emblem-drivesync-symbolic"
+#define EMBLEM_SYNCED "emblem-drivesync-synced-symbolic"
+#define EMBLEM_SYNCING "emblem-drivesync-syncing-symbolic"
+#define EMBLEM_PENDING "emblem-drivesync-pending-symbolic"
+#define EMBLEM_ATTENTION "emblem-drivesync-attention-symbolic"
+#define EMBLEM_REMOTE "emblem-drivesync-remote-symbolic"
+#define EMBLEM_INACTIVE "emblem-drivesync-inactive-symbolic"
 static GHashTable *states;
 static guint status_signal;
 static guint64 status_revision;
@@ -29,9 +36,12 @@ static gchar *owner;
 static gchar **roots;
 static guint64 generation;
 static GCancellable *cancel;
+/* state NULL records that DriveSync has no details for a path, so it is not queried again. */
 typedef struct { gchar *state, *availability; gdouble progress; } FileState;
+#define FILE_CACHE_LIMIT 8192
 static GHashTable *file_states, *file_pending;
-static guint file_flush, file_refresh;
+static guint file_flush, file_signal;
+static guint64 file_revision;
 static gboolean file_request_busy;
 static void file_free(gpointer value) { FileState *state = value; g_free(state->state); g_free(state->availability); g_free(state); }
 static void queue_file(const gchar *path);
@@ -42,6 +52,15 @@ static void invalidate_file(const gchar *path) {
     g_object_unref(location);
 }
 typedef struct { guint64 generation; gchar **paths; } FileRequest;
+/* Stores a presented value and redraws the item only when it differs. */
+static void set_file_state(const gchar *path, const gchar *state, const gchar *availability, gdouble progress) {
+    FileState *previous = g_hash_table_lookup(file_states, path);
+    if (previous && !g_strcmp0(previous->state, state) && !g_strcmp0(previous->availability, availability) && previous->progress == progress) return;
+    FileState *next = g_new0(FileState, 1);
+    next->state = g_strdup(state); next->availability = g_strdup(availability); next->progress = progress;
+    g_hash_table_replace(file_states, g_strdup(path), next);
+    invalidate_file(path);
+}
 static void apply_file_states(GVariant *value, gchar **paths) {
     GHashTable *received = g_hash_table_new(g_str_hash, g_str_equal);
     GVariantIter *iter;
@@ -49,21 +68,33 @@ static void apply_file_states(GVariant *value, gchar **paths) {
     gdouble progress;
     g_variant_get(value, "(a(sssd))", &iter);
     while (g_variant_iter_next(iter, "(&s&s&sd)", &path, &state, &availability, &progress)) {
-        if (!g_strv_contains((const gchar *const *)paths, path) || !ds_in_root(path)) continue;
+        if (!g_strv_contains((const gchar *const *)paths, path) || !ds_in_root(path) || !*state) continue;
         g_hash_table_add(received, (gpointer)path);
-        FileState *previous = g_hash_table_lookup(file_states, path);
-        gboolean changed = !previous || g_strcmp0(previous->state, state) || g_strcmp0(previous->availability, availability) || previous->progress != progress;
-        FileState *next = g_new0(FileState, 1);
-        next->state = g_strdup(state); next->availability = g_strdup(availability); next->progress = progress;
-        g_hash_table_replace(file_states, g_strdup(path), next);
-        if (changed) invalidate_file(path);
+        set_file_state(path, state, availability, progress);
     }
-    // A complete reply may omit paths after privacy or configuration changes.
-    for (gchar **p = paths; *p; ++p) {
-        if (!g_hash_table_contains(received, *p) && g_hash_table_remove(file_states, *p))
-            invalidate_file(*p);
-    }
+    // Omitted paths have no details; remember that instead of asking again on every redraw.
+    for (gchar **p = paths; *p; ++p)
+        if (!g_hash_table_contains(received, *p) && g_hash_table_contains(file_states, *p))
+            set_file_state(*p, NULL, NULL, -1);
     g_hash_table_unref(received);
+    g_variant_iter_free(iter);
+}
+/* DriveSync pushes only entries whose presentation changed for paths it was asked about. */
+static void file_states_changed(GDBusConnection *c, const gchar *sender, const gchar *object,
+    const gchar *iface, const gchar *signal, GVariant *params, gpointer data) {
+    (void)c; (void)object; (void)iface; (void)signal; (void)data;
+    if (!active || !file_states || g_strcmp0(sender, owner) != 0 || !g_variant_is_of_type(params, G_VARIANT_TYPE("(ta(sssd))"))) return;
+    guint64 revision;
+    GVariantIter *iter;
+    const gchar *path, *state, *availability;
+    gdouble progress;
+    g_variant_get(params, "(ta(sssd))", &revision, &iter);
+    if (revision > file_revision) {
+        file_revision = revision;
+        while (g_variant_iter_next(iter, "(&s&s&sd)", &path, &state, &availability, &progress))
+            if (g_hash_table_contains(file_states, path) && ds_in_root(path))
+                set_file_state(path, *state ? state : NULL, *state ? availability : NULL, *state ? progress : -1);
+    }
     g_variant_iter_free(iter);
 }
 static void file_reply(GObject *source, GAsyncResult *result, gpointer data) {
@@ -97,24 +128,20 @@ static gboolean flush_files(gpointer data) {
 }
 static void queue_file(const gchar *path) {
     if (!active || !online || !ds_in_root(path) || !file_pending || !file_states) return;
-    if (g_hash_table_size(file_states) >= 4096 && !g_hash_table_contains(file_states, path)) return;
     g_hash_table_add(file_pending, g_strdup(path));
     if (!file_flush) file_flush = g_timeout_add(100, flush_files, NULL);
 }
-static gboolean refresh_files(gpointer data) {
-    (void)data;
-    if (!active) return G_SOURCE_REMOVE;
-    if (online && file_states) {
-        GHashTableIter iter; gpointer key;
-        g_hash_table_iter_init(&iter, file_states);
-        while (g_hash_table_iter_next(&iter, &key, NULL)) {
-            GFile *location = g_file_new_for_path(key);
-            NautilusFileInfo *info = nautilus_file_info_lookup(location);
-            if (info) { queue_file(key); g_object_unref(info); }
-            g_object_unref(location);
-        }
+/* Drops details of items Nautilus no longer holds, keeping memory bounded without polling. */
+static void prune_files(void) {
+    GHashTableIter iter; gpointer key;
+    g_hash_table_iter_init(&iter, file_states);
+    while (g_hash_table_iter_next(&iter, &key, NULL)) {
+        GFile *location = g_file_new_for_path(key);
+        NautilusFileInfo *info = nautilus_file_info_lookup(location);
+        if (info) g_object_unref(info);
+        else g_hash_table_iter_remove(&iter);
+        g_object_unref(location);
     }
-    return G_SOURCE_CONTINUE;
 }
 
 static void invalidate(gchar **paths) {
@@ -199,7 +226,10 @@ static void clear_service(void) {
     g_clear_object(&cancel);
     if (connection && signal_id) g_dbus_connection_signal_unsubscribe(connection, signal_id);
     if (connection && status_signal) g_dbus_connection_signal_unsubscribe(connection, status_signal);
+    if (connection && file_signal) g_dbus_connection_signal_unsubscribe(connection, file_signal);
     status_signal = 0;
+    file_signal = 0;
+    file_revision = 0;
     signal_id = 0;
     g_clear_object(&connection);
     g_clear_pointer(&owner, g_free);
@@ -271,6 +301,7 @@ static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique,
     online = TRUE;
     invalidate(roots);
     status_signal = g_dbus_connection_signal_subscribe(c, unique, IFACE, "RootStatesChanged", OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE, status_changed, NULL, NULL);
+    file_signal = g_dbus_connection_signal_subscribe(c, unique, IFACE, "FileStatesChanged", OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE, file_states_changed, NULL, NULL);
     guint64 *status_requested = g_new(guint64, 1);
     *status_requested = generation;
     g_dbus_connection_call(c, unique, OBJECT, IFACE, "GetRootStates", NULL, G_VARIANT_TYPE("(ta{ss})"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, cancel, status_reply, status_requested);
@@ -298,13 +329,40 @@ static gchar *root_path(NautilusFileInfo *info) {
 typedef struct { const gchar *emblem, *label, *action; } Presentation;
 static Presentation presentation(const gchar *path) {
     const gchar *state = states && status_ready && roots_ready ? g_hash_table_lookup(states, path) : NULL;
-    if (!online) return (Presentation){"emblem-drivesync-inactive", "DriveSync is not running", "open"};
-    if (g_strcmp0(state, "synced") == 0) return (Presentation){"emblem-drivesync-synced", "Files synchronized — Open DriveSync", "open"};
-    if (g_strcmp0(state, "syncing") == 0) return (Presentation){"emblem-synchronizing", "Synchronizing — Open DriveSync", "open"};
+    if (!online) return (Presentation){EMBLEM_INACTIVE, "DriveSync is not running", "open"};
+    if (g_strcmp0(state, "synced") == 0) return (Presentation){EMBLEM_SYNCED, "Files synchronized — Open DriveSync", "open"};
+    if (g_strcmp0(state, "syncing") == 0) return (Presentation){EMBLEM_SYNCING, "Synchronizing — Open DriveSync", "open"};
     if (g_strcmp0(state, "checking") == 0) return (Presentation){EMBLEM, "Checking files — Open DriveSync", "open"};
-    if (g_strcmp0(state, "pending") == 0) return (Presentation){"emblem-drivesync-pending", "Resolve problems in DriveSync", "problems"};
-    if (g_strcmp0(state, "attention") == 0) return (Presentation){"emblem-drivesync-attention", "Check synchronization in DriveSync", "problems"};
+    if (g_strcmp0(state, "pending") == 0) return (Presentation){EMBLEM_PENDING, "Resolve problems in DriveSync", "problems"};
+    if (g_strcmp0(state, "attention") == 0) return (Presentation){EMBLEM_ATTENTION, "Check synchronization in DriveSync", "problems"};
     return (Presentation){roots_ready ? EMBLEM : NULL, "Open DriveSync", "open"};
+}
+/* Descendants only mark exceptions; healthy local files stay unmarked and the column carries details. */
+static const gchar *file_emblem(const FileState *state) {
+    if (g_strcmp0(state->state, "syncing") == 0) return EMBLEM_SYNCING;
+    if (g_strcmp0(state->state, "conflict") == 0 || g_strcmp0(state->state, "attention") == 0) return EMBLEM_ATTENTION;
+    if (g_strcmp0(state->availability, "remote-only") == 0) return EMBLEM_REMOTE;
+    return NULL;
+}
+/* Presentation of one descendant; unknown paths are queued for an asynchronous query. */
+static gboolean describe_file(const gchar *file, const gchar **emblem, gchar **label) {
+    if (!ds_in_root(file)) return FALSE;
+    FileState *state = g_hash_table_lookup(file_states, file);
+    if (!state) {
+        if (g_hash_table_size(file_states) >= FILE_CACHE_LIMIT) prune_files();
+        if (g_hash_table_size(file_states) >= FILE_CACHE_LIMIT) return FALSE;
+        state = g_new0(FileState, 1); state->state = g_strdup("unverified"); state->availability = g_strdup("unknown"); state->progress = -1;
+        g_hash_table_insert(file_states, g_strdup(file), state); queue_file(file);
+    }
+    if (!state->state) return FALSE;
+    *emblem = file_emblem(state);
+    const gchar *text = g_strcmp0(state->state, "syncing") == 0 ? (g_strcmp0(state->availability, "remote-only") == 0 ? "Downloading" : "Synchronizing") :
+        g_strcmp0(state->state, "conflict") == 0 ? "Conflict" :
+        g_strcmp0(state->state, "attention") == 0 ? "Attention needed" :
+        g_strcmp0(state->state, "waiting") == 0 ? "Waiting" :
+        g_strcmp0(state->state, "synced") == 0 ? (g_strcmp0(state->availability, "remote-only") == 0 ? "Available online" : "Synchronized") : "Checking";
+    *label = state->progress >= 0 ? g_strdup_printf("%s (%.0f%%)", text, state->progress * 100) : g_strdup(text);
+    return TRUE;
 }
 typedef struct { GObject parent; } DriveSyncProvider;
 typedef struct { GObjectClass parent; } DriveSyncProviderClass;
@@ -323,29 +381,12 @@ static NautilusOperationResult update(NautilusInfoProvider *provider, NautilusFi
     else if (active && online && file_states) {
         GFile *location = nautilus_file_info_get_location(info);
         gchar *file = location ? g_file_get_path(location) : NULL;
-        if (file && ds_in_root(file)) {
-            FileState *state = g_hash_table_lookup(file_states, file);
-            if (!state) {
-                state = g_new0(FileState, 1); state->state = g_strdup("unverified"); state->availability = g_strdup("unknown"); state->progress = -1;
-                if (g_hash_table_size(file_states) < 4096) { g_hash_table_insert(file_states, g_strdup(file), state); queue_file(file); }
-                else { file_free(state); state = NULL; }
-            }
-            if (state) {
-                const gchar *emblem = g_strcmp0(state->state, "syncing") == 0 ? "emblem-synchronizing" :
-                    (g_strcmp0(state->state, "conflict") == 0 || g_strcmp0(state->state, "attention") == 0) ? "emblem-drivesync-attention" :
-                    g_strcmp0(state->availability, "remote-only") == 0 ? "emblem-drivesync-remote" :
-                    g_strcmp0(state->state, "synced") == 0 ? "emblem-drivesync-synced" : NULL;
-                if (emblem) nautilus_file_info_add_emblem(info, emblem);
-                const gchar *text = g_strcmp0(state->state, "syncing") == 0 ? (g_strcmp0(state->availability, "remote-only") == 0 ? "Downloading" : "Synchronizing") :
-                    g_strcmp0(state->state, "conflict") == 0 ? "Conflict" :
-                    g_strcmp0(state->state, "attention") == 0 ? "Attention needed" :
-                    g_strcmp0(state->state, "waiting") == 0 ? "Waiting" :
-                    g_strcmp0(state->state, "synced") == 0 ? (g_strcmp0(state->availability, "remote-only") == 0 ? "Available online" : "Synchronized") : "Checking";
-                gchar *label = state->progress >= 0 ? g_strdup_printf("%s (%.0f%%)", text, state->progress * 100) : g_strdup(text);
-                nautilus_file_info_add_string_attribute(info, "drivesync::status", label); g_free(label);
-            }
+        const gchar *emblem = NULL; gchar *label = NULL;
+        if (file && describe_file(file, &emblem, &label)) {
+            if (emblem) nautilus_file_info_add_emblem(info, emblem);
+            nautilus_file_info_add_string_attribute(info, "drivesync::status", label);
         }
-        g_free(file); if (location) g_object_unref(location);
+        g_free(label); g_free(file); if (location) g_object_unref(location);
     }
     return NAUTILUS_OPERATION_COMPLETE;
 }
@@ -409,7 +450,6 @@ G_MODULE_EXPORT void nautilus_module_initialize(GTypeModule *module) {
     states = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     file_states = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, file_free);
     file_pending = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
-    file_refresh = g_timeout_add_seconds(2, refresh_files, NULL);
     GFile *file = cache_file();
     g_file_load_contents_async(file, NULL, load_done, NULL);
     g_object_unref(file);
@@ -421,7 +461,6 @@ G_MODULE_EXPORT void nautilus_module_shutdown(void) {
     watch_id = 0;
     active = FALSE;
     if (file_flush) { g_source_remove(file_flush); file_flush = 0; }
-    if (file_refresh) { g_source_remove(file_refresh); file_refresh = 0; }
     clear_service();
     g_clear_pointer(&file_states, g_hash_table_unref);
     g_clear_pointer(&file_pending, g_hash_table_unref);

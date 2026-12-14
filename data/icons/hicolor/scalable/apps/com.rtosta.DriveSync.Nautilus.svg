@@ -1,28 +1,37 @@
-<?xml version="1.0" encoding="utf-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="128px" height="128px" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>DriveSync for Files</title>
+  <!-- The DriveSync application icon unchanged, plus a status badge for the emblems this add-on draws. -->
   <defs>
-    <linearGradient id="cloud-top" x1="0" y1="0" x2="0.7" y2="1">
-      <stop offset="0" stop-color="#f7f8fa"/>
-      <stop offset="1" stop-color="#f3f5f8"/>
+    <linearGradient id="folder-back" x1="0" y1="14" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1a5fb4"/><stop offset="1" stop-color="#3584e4"/>
     </linearGradient>
+    <linearGradient id="folder-front" x1="0" y1="42" x2="0" y2="110" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#62a0ea"/><stop offset="1" stop-color="#3584e4"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1="0" y1="50" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#e8edf5"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="86" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#57e389"/><stop offset="1" stop-color="#26a269"/>
+    </linearGradient>
+    <mask id="badge-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#ffffff"/>
+      <circle cx="107" cy="103" r="20.5" fill="#000000"/>
+    </mask>
   </defs>
-  <linearGradient id="a" x1="2689.251953" x2="2918.069824" y1="-1106.802979" y2="-1106.802979" gradientTransform="matrix(0.45451 0 0 0.455522 -1210.292114 616.172607)" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#62a0ea"/>
-    <stop offset="0.0577" stop-color="#afd4ff"/>
-    <stop offset="0.1222" stop-color="#62a0ea"/>
-    <stop offset="0.8733" stop-color="#62a0ea"/>
-    <stop offset="0.956" stop-color="#c0d5ea"/>
-    <stop offset="1" stop-color="#62a0ea"/>
-  </linearGradient>
-  <path fill="#438de6" d="M21.976562 12C16.449219 12 12 16.460938 12 22v86.03125c0 5.542969 4.449219 10 9.976562 10h84.042969c5.53125 0 9.980469-4.457031 9.980469-10V35.945312c0-6.628906-5.359375-12-11.972656-12H58c-2.453125 0-4.695312-1.386718-5.796875-3.582031l-1.503906-2.992187C49.042969 14.078125 45.679688 12 42 12zm0 0"/>
-  <path fill="url(#a)" d="M65.976562 36c-2.746093 0-5.226562 1.101562-7.027343 2.890625C56.675781 41.144531 53.566406 44 50.316406 44H21.976562C16.449219 44 12 48.460938 12 54v54.03125c0 5.542969 4.449219 10 9.976562 10h84.042969c5.53125 0 9.980469-4.457031 9.980469-10V46c0-5.539062-4.449219-10-9.980469-10zm0 0"/>
-  <path fill="#a4caee" d="M65.976562 32c-2.746093 0-5.226562 1.101562-7.027343 2.890625C56.675781 37.144531 53.566406 40 50.316406 40H21.976562C16.449219 40 12 44.460938 12 50v55.976562c0 5.539063 4.449219 10 9.976562 10h84.042969c5.53125 0 9.980469-4.460937 9.980469-10V42c0-5.539062-4.449219-10-9.980469-10zm0 0"/>
-  <path d="M 21.16 20.621 C 24.472 19.716 29.202 19.457 32.395 21.01 C 36.061 22.691 36.772 25.277 34.287 27.606 C 31.449 30.064 26.719 30.839 19.977 30.71 L 24.472 21.138 L 21.16 20.621 Z M 27.31 21.397 L 23.879 28.77 C 28.019 28.9 30.74 27.734 32.159 25.925 C 33.932 23.596 31.686 21.397 27.31 21.397 Z" fill-rule="evenodd" opacity=".29" style="stroke-width: 0.124; fill: rgb(255, 255, 255);"/>
-  <path d="M 47.889 24.889 L 46.114 26.442 C 44.222 24.889 41.384 24.501 40.084 25.666 C 38.546 27.088 40.793 27.734 42.803 28.641 C 46.351 30.064 47.415 31.616 46.114 33.815 C 44.577 36.401 41.147 37.048 37.245 36.013 C 32.986 34.978 28.019 31.745 21.278 35.496 C 25.063 32.004 29.557 31.227 33.579 32.651 C 37.481 33.943 40.911 35.237 42.922 33.426 C 44.577 31.874 41.976 30.71 39.728 29.805 C 36.653 28.511 35.826 26.829 37.481 25.019 C 39.728 22.691 44.577 22.82 47.889 24.889 Z" opacity=".29" style="stroke-width: 0.124; fill: rgb(255, 255, 255);"/>
-  <g transform="matrix(0.733543, 0, 0, 0.733543, -113.224872, 75.028651)" style="">
-    <path d="M 223.502 27.354 C 211.388 27.354 201.528 18.057 201.387 6.366 C 201.246 -4.762 210.402 -13.918 222.234 -14.058 C 225.755 -23.355 234.348 -29.412 244.067 -29.412 C 254.209 -29.412 262.942 -23.214 265.477 -14.058 C 274.915 -13.495 281.817 -4.762 281.817 5.803 C 281.817 17.494 273.084 27.354 261.674 27.354 L 223.502 27.354 Z" fill="#a2aab8" stroke="#929aa8" stroke-width="11" stroke-linejoin="round" style="stroke-width: 1.549;"/>
-    <path d="M 223.502 26.65 C 211.388 26.65 201.528 17.353 201.387 5.662 C 201.246 -5.466 210.402 -14.622 222.234 -14.763 C 225.755 -24.059 234.348 -30.116 244.067 -30.116 C 254.209 -30.116 262.942 -23.918 265.477 -14.763 C 274.915 -14.199 281.817 -5.466 281.817 5.098 C 281.817 16.789 273.084 26.65 261.674 26.65 L 223.502 26.65 Z" fill="url(#cloud-top)" stroke="#aeb5c2" stroke-width="15" stroke-linejoin="round" style="stroke-width: 2.113;"/>
-    <path id="sync-top" d="M 229.418 -3.635 C 232.235 -9.692 238.01 -13.636 244.49 -13.636 C 249.138 -13.636 253.364 -11.664 256.463 -8.142 L 259.421 -10.678 C 260.078 -11.335 260.782 -11.382 261.533 -10.819 C 262.097 -10.443 262.379 -9.833 262.379 -8.988 L 262.379 1.013 C 262.379 2.516 261.627 3.126 260.125 2.845 L 250.969 0.168 C 249.467 -0.301 249.044 -1.146 249.701 -2.367 L 252.519 -4.762 C 250.546 -7.016 247.729 -8.283 244.49 -8.283 C 239.841 -8.283 235.897 -5.748 234.207 -1.804 C 233.503 -0.254 231.953 0.45 230.545 -0.254 C 229.136 -0.959 228.714 -2.367 229.418 -3.635 Z" style="stroke-width: 0.141; fill: rgb(26, 95, 180);"/>
-    <path id="sync-bottom" d="M 260.125 8.761 C 257.871 15.24 251.955 19.607 244.912 19.607 C 239.841 19.607 235.334 17.353 232.235 13.268 L 229.559 15.663 C 228.807 16.32 228.056 16.367 227.305 15.803 C 226.835 15.428 226.601 14.817 226.601 13.972 L 226.601 4.394 C 226.601 2.798 227.352 2.14 228.854 2.422 L 238.151 4.957 C 239.56 5.427 239.982 6.225 239.419 7.352 L 236.461 9.887 C 238.574 12.564 241.532 14.113 244.912 14.113 C 249.56 14.113 253.505 11.437 255.195 7.07 C 255.758 5.521 257.167 4.676 258.716 5.38 C 260.125 6.084 260.829 7.352 260.125 8.761 Z" style="stroke-width: 0.141; fill: rgb(26, 95, 180);"/>
+  <g mask="url(#badge-gap)">
+    <path fill="url(#folder-back)" d="M8 28a12 12 0 0 1 12-12h26c7 0 9 10 16 10h46a12 12 0 0 1 12 12v60H8z"/>
+    <rect x="18" y="26" width="92" height="40" rx="5" fill="#f6f5f4"/>
+    <rect x="8" y="46" width="112" height="68" rx="10" fill="#1c5aa6"/>
+    <rect x="8" y="42" width="112" height="68" rx="10" fill="url(#folder-front)"/>
+    <rect x="8.5" y="42.5" width="111" height="67" rx="9.5" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+    <path fill="#1a5fb4" opacity=".25" transform="translate(0 2)" d="M45.1 84.6h37.8v12.6h-37.8zM32.5 84.6a12.6 12.6 0 0 1 25.2 0a12.6 12.6 0 0 1-25.2 0zM46.15 74.1a17.85 17.85 0 0 1 35.7 0a17.85 17.85 0 0 1-35.7 0zM70.3 84.6a12.6 12.6 0 0 1 25.2 0a12.6 12.6 0 0 1-25.2 0z"/>
+    <path fill="url(#cloud)" d="M45.1 83.1h37.8v12.6h-37.8zM32.5 83.1a12.6 12.6 0 0 1 25.2 0a12.6 12.6 0 0 1-25.2 0zM46.15 72.6a17.85 17.85 0 0 1 35.7 0a17.85 17.85 0 0 1-35.7 0zM70.3 83.1a12.6 12.6 0 0 1 25.2 0a12.6 12.6 0 0 1-25.2 0z"/>
+    <path fill="none" stroke="#1c71d8" stroke-width="4.5" stroke-linecap="round" d="M55.07 75.5A9.5 9.5 0 0 1 71.78 73.3M72.93 82A9.5 9.5 0 0 1 56.22 84.2"/>
+    <path fill="#1c71d8" stroke="#1c71d8" stroke-width="1.35" stroke-linejoin="round" d="M75.14 78.09L75.06 69.36L66.95 75.03zM52.86 79.41L52.94 88.14L61.05 82.47z"/>
   </g>
+  <circle cx="107" cy="104.5" r="17" fill="#0b4a26" opacity=".25"/>
+  <circle cx="107" cy="103" r="17" fill="url(#badge)"/>
+  <circle cx="107" cy="103" r="16.5" fill="none" stroke="#ffffff" stroke-opacity=".25"/>
+  <path fill="none" stroke="#ffffff" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round" d="M98.9 103.4l5.5 5.5l10.6-11"/>
 </svg>

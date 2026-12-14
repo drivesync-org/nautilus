@@ -9,7 +9,7 @@ build/libdrivesync-nautilus.so: src/adapter.c src/lib.rs Cargo.toml Cargo.lock
 	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS) -Wl,-z,defs
 test: all
 	cargo test --locked --offline
-	$(CC) $(CFLAGS) -o build/test-adapter tests/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
+	$(CC) $(CFLAGS) -DSOURCE_DIR='"$(CURDIR)"' -o build/test-adapter tests/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
 	build/test-adapter
 	python3 -m unittest discover -s tests -p 'test_release.py'
 install: all

@@ -35,12 +35,19 @@ Root discovery and state discovery are independent optional capabilities. A conf
 
 `Files1.GetFileStates(as paths) -> a(sssd)` returns requested absolute local paths,
 Engine item state, content availability and transfer fraction (`-1` when unknown).
-Requests are bounded to 256 paths. The adapter batches asynchronous requests and
-refreshes visible entries; no filesystem operation or synchronization decision is
-performed by the extension. A `remote-only` item can also be `synced`. The optional
-DriveSync column displays current transfer progress. Column visibility is not an
-active progress-capability acknowledgement, so the application retains native
-activation notifications.
+Requests are bounded to 256 paths. The adapter batches asynchronous requests only for
+paths it has never seen; there is no periodic polling. Requested paths become observed by
+DriveSync, which emits `FileStatesChanged(t revision, a(sssd) states)` with only the
+observed entries whose presented value changed. An empty state means DriveSync no longer
+has details for that path. Omitted paths in a reply are remembered without details, so
+redraws do not query them again. Signals with an older revision are ignored. Cached details
+are pruned when the cache is full and Nautilus no longer holds the item; no filesystem
+operation or synchronization decision is performed by the extension. A `remote-only` item
+can also be `synced`. The optional DriveSync column displays current transfer progress in
+whole percent. Column visibility is not an active progress-capability acknowledgement, so
+the application retains native activation notifications.
+
+Emblems are symbolic icons (`emblem-drivesync-*-symbolic`) because Nautilus draws them at 16 px with a dimmed style; the theme recolors foreground, `success`, `warning` and `error` classes. Roots map `synced`, `syncing`, `pending`, `attention` and inactivity to dedicated emblems, and confirmed roots in any other state to the generic cloud emblem. Descendants show emblems only for `syncing`, `conflict` or `attention`, and `remote-only` availability; other states appear only in the DriveSync column.
 
 Root `checking` is neutral, `syncing` indicates running mutations, `synced` indicates healthy idle operation, `pending` indicates intervention, and `attention` indicates a concrete problem. Unknown states retain the generic management emblem. Omitted paths in complete file replies clear previously cached file status.
 
