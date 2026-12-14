@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0-alpha.2 — 2026-12-14
+
+- Use symbolic, theme-aware emblems with distinct shapes for synchronization states.
+- Show descendant emblems only for syncing, conflicts, attention, and online-only files.
+- Update cached file states from DriveSync notifications, avoiding repeated polling and unnecessary queries.
+- Prune unused file state entries so large folders can continue to receive updates.
+
+## 0.1.0-alpha.1 — 2026-12-12
+
+- First alpha release of the DriveSync Nautilus integration.

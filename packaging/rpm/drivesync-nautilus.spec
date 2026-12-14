@@ -1,5 +1,5 @@
 Name: drivesync-nautilus
-Version: 0.1.0~alpha.1
+Version: 0.1.0~alpha.2
 Release: 1%{?dist}
 Summary: DriveSync integration for Nautilus
 License: GPL-3.0-or-later
@@ -26,8 +26,12 @@ make test
 %make_install EXTDIR=%{_libdir}/nautilus/extensions-4
 %files
 %license LICENSE
-%doc README.md docs/DBUS.md docs/INSTALL.md
+%doc README.md CHANGELOG.md docs/DBUS.md docs/INSTALL.md
 %{_libdir}/nautilus/extensions-4/libdrivesync-nautilus.so
 %{_datadir}/icons/hicolor/scalable/emblems/emblem-drivesync*.svg
 %{_datadir}/metainfo/com.rtosta.DriveSync.Nautilus.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg
+
+%changelog
+* Mon Dec 14 2026 DriveSync Project <rafa.ecomp@gmail.com> - 0.1.0~alpha.2-1
+- Update symbolic emblems and file state notifications.
