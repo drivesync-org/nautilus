@@ -42,7 +42,8 @@ def run_tests():
     subprocess.run(['podman', 'build', '--build-arg', 'FEDORA=45', '-t', image,
                     '-f', str(ROOT / 'containers/fedora.Containerfile'), str(ROOT / 'containers')], check=True)
     subprocess.run(['podman', 'run', '--rm', '--userns=keep-id', '--user',
-                    f'{os.getuid()}:{os.getgid()}', '-v', f'{ROOT}:/src:rw,z',
+                    f'{os.getuid()}:{os.getgid()}', '-e', 'CARGO_HOME=/tmp/cargo',
+                    '-v', f'{ROOT}:/src:rw,z',
                     '-w', '/src', image, 'make', 'test'], check=True)
 
 
