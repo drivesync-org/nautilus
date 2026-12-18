@@ -1,5 +1,5 @@
 Name: drivesync-nautilus
-Version: 0.1.0~alpha.2
+Version: 0.1.0
 Release: 1%{?dist}
 Summary: DriveSync integration for Nautilus
 License: GPL-3.0-or-later
