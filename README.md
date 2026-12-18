@@ -27,3 +27,8 @@ Clone the repository with `git clone https://github.com/drivesync-org/nautilus.g
 See [D-Bus contract](docs/DBUS.md) and [Package builds](docs/BUILD.md) for local build and packaging instructions.
 
 The production `com.rtosta.DriveSync` Flatpak works independently of the extension. Closing the window keeps live status while the background process runs. Quitting clears live states and leaves only cached root markers with an inactive emblem; restarting reconnects automatically. Queries never launch DriveSync. The Devel profile and KDE/Dolphin are outside this Alpha.
+
+To publish a release from a clean `main`, run `make publish-tag 0.1.0`
+with the desired version. The command updates release metadata, runs the tests
+in the Fedora 45 build container, creates a commit and annotated tag, then
+pushes both to `origin` atomically. Retry the same command if the push fails.

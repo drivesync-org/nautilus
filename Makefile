@@ -36,3 +36,20 @@ packages:
 live-test: all
 	$(CC) $(CFLAGS) -o build/test-live tests/live.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
 	build/test-live
+
+ifeq ($(firstword $(MAKECMDGOALS)),publish-tag)
+release_version := $(word 2,$(MAKECMDGOALS))
+ifneq ($(words $(MAKECMDGOALS)),2)
+$(error Usage: make publish-tag <version>)
+endif
+ifeq ($(filter 0% 1% 2% 3% 4% 5% 6% 7% 8% 9%,$(release_version)),)
+$(error Expected a numeric SemVer version)
+endif
+export DRIVESYNC_RELEASE_VERSION := $(release_version)
+.PHONY: $(release_version)
+$(release_version): ;
+endif
+
+.PHONY: publish-tag
+publish-tag:
+	@python3 scripts/publish-tag.py "$$DRIVESYNC_RELEASE_VERSION"
