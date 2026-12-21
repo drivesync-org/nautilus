@@ -47,7 +47,7 @@ can also be `synced`. The optional DriveSync column displays current transfer pr
 whole percent. Column visibility is not an active progress-capability acknowledgement, so
 the application retains native activation notifications.
 
-Emblems are symbolic icons (`emblem-drivesync-*-symbolic`) because Nautilus draws them at 16 px with a dimmed style; the theme recolors foreground, `success`, `warning` and `error` classes. Roots map `synced`, `syncing`, `pending`, `attention` and inactivity to dedicated emblems, and confirmed roots in any other state to the generic cloud emblem. Descendants show emblems only for `syncing`, `conflict` or `attention`, and `remote-only` availability; other states appear only in the DriveSync column.
+Emblems are symbolic icons (`emblem-drivesync-*-symbolic`) because Nautilus draws them at 16 px with a dimmed style; the theme recolors foreground, `success`, `warning` and `error` classes. Roots map `synced`, `syncing`, `pending`, `attention` and inactivity to dedicated emblems, and confirmed roots in any other state to the generic cloud emblem. Descendants show emblems for `syncing`, `conflict` or `attention`, `remote-only` availability, and `synced` files with `local` availability; other states appear only in the DriveSync column.
 
 Root `checking` is neutral, `syncing` indicates running mutations, `synced` indicates healthy idle operation, `pending` indicates intervention, and `attention` indicates a concrete problem. Unknown states retain the generic management emblem. Omitted paths in complete file replies clear previously cached file status.
 

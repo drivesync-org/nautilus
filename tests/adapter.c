@@ -90,7 +90,7 @@ static void pushed_file_changes(void) {
 
 static void file_emblems(void) {
     FileState state = {"synced", "local", -1};
-    g_assert_null(file_emblem(&state));
+    g_assert_cmpstr(file_emblem(&state), ==, EMBLEM_SYNCED);
     state.availability = "remote-only";
     g_assert_cmpstr(file_emblem(&state), ==, EMBLEM_REMOTE);
     state.state = "syncing";
@@ -98,6 +98,12 @@ static void file_emblems(void) {
     state.state = "conflict";
     g_assert_cmpstr(file_emblem(&state), ==, EMBLEM_ATTENTION);
     state.state = "waiting"; state.availability = "local";
+    g_assert_null(file_emblem(&state));
+    state.state = "unverified";
+    g_assert_null(file_emblem(&state));
+    state.state = "synced"; state.availability = "not-applicable";
+    g_assert_null(file_emblem(&state));
+    state.availability = "unknown";
     g_assert_null(file_emblem(&state));
 }
 

@@ -337,11 +337,12 @@ static Presentation presentation(const gchar *path) {
     if (g_strcmp0(state, "attention") == 0) return (Presentation){EMBLEM_ATTENTION, "Check synchronization in DriveSync", "problems"};
     return (Presentation){roots_ready ? EMBLEM : NULL, "Open DriveSync", "open"};
 }
-/* Descendants only mark exceptions; healthy local files stay unmarked and the column carries details. */
+/* Descendants mark activity, problems, online-only files and synchronized local files; other states appear only in the column. */
 static const gchar *file_emblem(const FileState *state) {
     if (g_strcmp0(state->state, "syncing") == 0) return EMBLEM_SYNCING;
     if (g_strcmp0(state->state, "conflict") == 0 || g_strcmp0(state->state, "attention") == 0) return EMBLEM_ATTENTION;
     if (g_strcmp0(state->availability, "remote-only") == 0) return EMBLEM_REMOTE;
+    if (g_strcmp0(state->state, "synced") == 0 && g_strcmp0(state->availability, "local") == 0) return EMBLEM_SYNCED;
     return NULL;
 }
 /* Presentation of one descendant; unknown paths are queued for an asynchronous query. */

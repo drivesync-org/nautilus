@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show the synchronized emblem on local files that are synchronized.
+
 ## 0.1.0-alpha.2 — 2026-12-14
 
 - Use symbolic, theme-aware emblems with distinct shapes for synchronization states.
