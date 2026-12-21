@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-21
 
 - Show the synchronized emblem on local files that are synchronized.
 
