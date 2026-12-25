@@ -1,7 +1,7 @@
 /* Logo of the service on each root.
  *
  * Nautilus reads a folder's custom icon from the user's GVfs metadata. The icon file is the
- * folder of the current icon theme with the logo over it. A second attribute records the icon
+ * folder of the current icon theme with the logo over it, in the color of the folder. A second attribute records the icon
  * set here, so an icon chosen or removed by the user is recognized and never replaced.
  * All file and metadata access happens in a worker thread, one job at a time. */
 #include "folder_logos.h"
@@ -9,7 +9,8 @@
 #include <glib/gstdio.h>
 #include <string.h>
 
-extern char *ds_folder_icon(const char *provider, const char *folder);
+extern char *ds_folder_icon(const char *provider, const char *folder, const char *color);
+extern uint32_t ds_logo_color(uint32_t front, uint32_t back);
 extern void ds_free(char *value);
 
 #define ICON "metadata::custom-icon"
@@ -27,7 +28,7 @@ static guint removal;
 static GtkIconTheme *theme;
 static gulong theme_signal;
 
-typedef struct { GHashTable *wanted; GFile *folder; } Job;
+typedef struct { GHashTable *wanted; GFile *folder; gchar color[8]; } Job;
 static void job_free(gpointer data) {
     Job *job = data;
     if (job->wanted) g_hash_table_unref(job->wanted);
@@ -75,8 +76,8 @@ static gchar *folder_data_uri(GFile *folder) {
     return g_strdup_printf("data:image/%s;base64,%s", type, encoded);
 }
 /* The name carries the content's checksum because Nautilus caches icons by location. */
-static gchar *write_icon(const gchar *provider, const gchar *folder) {
-    char *icon = ds_folder_icon(provider, folder);
+static gchar *write_icon(const gchar *provider, const gchar *folder, const gchar *color) {
+    char *icon = ds_folder_icon(provider, folder, color);
     if (!icon) return NULL;
     g_autofree gchar *checksum = g_compute_checksum_for_string(G_CHECKSUM_SHA256, icon, -1);
     g_autofree gchar *name = g_strdup_printf("%s-%.16s.svg", provider, checksum);
@@ -154,7 +155,7 @@ static void work(GTask *task, gpointer source, gpointer data, GCancellable *canc
     while (g_hash_table_iter_next(&iter, &path, &provider)) {
         const gchar *icon = NULL;
         if (g_hash_table_contains(job->wanted, path)) {
-            if (!g_hash_table_contains(icons, provider)) g_hash_table_insert(icons, g_strdup(provider), write_icon(provider, folder));
+            if (!g_hash_table_contains(icons, provider)) g_hash_table_insert(icons, g_strdup(provider), write_icon(provider, folder, job->color));
             icon = g_hash_table_lookup(icons, provider);
             if (icon) g_hash_table_add(used, (gpointer)icon);
         }
@@ -166,6 +167,44 @@ static void work(GTask *task, gpointer source, gpointer data, GCancellable *canc
     // A folder that is not mounted now can still refer to an older icon.
     if (complete) remove_unused_icons(used);
     g_task_return_pointer(task, NULL, NULL);
+}
+
+/* Average color of the opaque pixels between two rows, over the given columns. */
+static uint32_t area_color(cairo_surface_t *surface, int left, int right, int top, int bottom) {
+    const unsigned char *data = cairo_image_surface_get_data(surface);
+    int stride = cairo_image_surface_get_stride(surface);
+    guint64 r = 0, g = 0, b = 0, count = 0;
+    for (int y = top; y < bottom; y++) {
+        const uint32_t *row = (const uint32_t *)(data + y * stride);
+        for (int x = left; x < right; x++) {
+            if (row[x] >> 24 != 255) continue;
+            r += row[x] >> 16 & 255; g += row[x] >> 8 & 255; b += row[x] & 255; count++;
+        }
+    }
+    if (!count) return 0x808080;
+    return (uint32_t)(r / count) << 16 | (uint32_t)(g / count) << 8 | (uint32_t)(b / count);
+}
+/* The back of a folder shows at its top edge, in the tab; the logo goes on the front. */
+static uint32_t folder_color(GdkPaintable *folder) {
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gdk_paintable_snapshot(folder, snapshot, 128, 128);
+    GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+    cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 128, 128);
+    if (node) {
+        cairo_t *cr = cairo_create(surface);
+        gsk_render_node_draw(node, cr);
+        cairo_destroy(cr);
+        gsk_render_node_unref(node);
+    }
+    cairo_surface_flush(surface);
+    const unsigned char *data = cairo_image_surface_get_data(surface);
+    int stride = cairo_image_surface_get_stride(surface), top = 0;
+    for (gboolean found = FALSE; top < 96 && !found; top += !found)
+        for (int x = 0; x < 128 && !found; x++)
+            found = ((const uint32_t *)(data + top * stride))[x] >> 24 == 255;
+    uint32_t back = area_color(surface, 0, 128, top + 2, top + 8), front = area_color(surface, 48, 80, 60, 92);
+    cairo_surface_destroy(surface);
+    return ds_logo_color(front, back);
 }
 
 static void run(void);
@@ -193,6 +232,7 @@ static void run(void) {
         if (theme && gtk_icon_theme_has_icon(theme, "folder")) {
             GtkIconPaintable *icon = gtk_icon_theme_lookup_icon(theme, "folder", NULL, 128, 2, GTK_TEXT_DIR_NONE, 0);
             job->folder = gtk_icon_paintable_get_file(icon);
+            g_snprintf(job->color, sizeof job->color, "#%06x", folder_color(GDK_PAINTABLE(icon)));
             g_object_unref(icon);
         }
     }

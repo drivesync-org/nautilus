@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show the logo of the service on each managed root folder, over the folder of the current icon theme.
+- Show the logo of the service on each managed root folder, in the color and size of the symbols of the current icon theme.
 
 ## 0.1.1 — 2026-12-21
 

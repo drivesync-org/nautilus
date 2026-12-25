@@ -5,7 +5,7 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/drivesync-org/drive
 ## Features
 
 - Synchronized, synchronizing, pending, attention and inactive emblems on managed root folders.
-- The logo of Google Drive, Dropbox or OneDrive on each managed root folder, drawn over the folder of your icon theme.
+- The logo of Google Drive, Dropbox or OneDrive on each managed root folder, drawn over the folder of your icon theme in a single color, like the symbols on Documents or Downloads.
 - Emblems on files: synchronized local files, synchronizing, conflict or attention, and online-only.
 - Symbolic emblems recolored by the GTK theme, legible in light and dark styles.
 - State-aware context actions on root folders and their backgrounds.
