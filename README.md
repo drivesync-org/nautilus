@@ -1,39 +1,100 @@
-# DriveSync Nautilus
+# DriveSync for Files (Nautilus)
 
-DriveSync Nautilus integrates [DriveSync](https://github.com/drivesync-org/drivesync) with the GNOME Files (Nautilus) file manager, providing visual identification of managed folders and direct access to the application.
+See which of your files are synchronized without leaving the GNOME file manager.
 
-## Features
+This optional extension adds [DriveSync](https://drivesync-org.github.io/) to **Files**, also
+known as Nautilus.
 
-- Synchronized, synchronizing, pending, attention and inactive emblems on managed root folders.
-- The logo of Google Drive, Dropbox or OneDrive on each managed root folder, drawn over the folder of your icon theme in a single color, like the symbols on Documents or Downloads.
-- Emblems on files: synchronized local files, synchronizing, conflict or attention, and online-only.
-- Symbolic emblems recolored by the GTK theme, legible in light and dark styles.
-- State-aware context actions on root folders and their backgrounds.
-- Cached root identification when the service is stopped.
-- Support for multiple synchronization roots.
-- Dynamic updates of managed folders through D-Bus.
+<img src="docs/images/folders.png" alt="Three DriveSync folders in Files: two with the Google Drive logo and one with the Dropbox logo, each with an icon that shows its status" width="700">
 
-## Installation
+## What it does
 
-For Fedora 44, 45 and Rawhide, enable `rafatosta/drivesync` with `sudo dnf copr enable rafatosta/drivesync`, then install with `sudo dnf install drivesync-nautilus`. Packages require the first successful tagged COPR build. Tagged RPMs and checksums are also published to [GitHub Releases](https://github.com/drivesync-org/nautilus/releases); branch artifacts remain available in [Actions](https://github.com/drivesync-org/nautilus/actions/workflows/rpm.yml).
+- Shows the logo of Google Drive or Dropbox on each synchronized folder.
+- Shows an icon with the status of each folder and file.
+- Opens DriveSync from the menu of a synchronized folder: right-click the folder.
 
-See [Installation and updates](docs/INSTALL.md) for installation, upgrades, same-version reinstalls, unsigned development RPMs, removal and restarting Nautilus.
+DriveSync keeps synchronizing your files with or without the extension.
 
-Live status requires a compatible DriveSync Files1 D-Bus service. Enable **Share Synchronization Details** in DriveSync preferences under Desktop Integration. Cached roots can still be identified when the service is stopped.
+## Folders that match your theme
 
-## Service logos
+The logo is drawn on the folder of your icon theme, in a single color, like the symbols on
+Documents or Downloads. If you change the theme, the folders change with it:
 
-Each managed root folder shows the logo of its service as the folder's custom icon in Nautilus. A folder that already has a custom icon keeps it, and an icon you choose or remove later in the folder's Properties is respected. The folder gets its own icon back when the account is disconnected. To turn the logos off, use **Show Service Logos on Folders** in DriveSync preferences under Desktop Integration.
+<img src="docs/images/themes.png" alt="The same three folders in two other icon themes: blue folders with a dark logo and beige folders with a brown logo" width="600">
+
+If you already chose an icon for a folder, it stays as it is. The logos need DriveSync 0.1.4 or
+later. To turn them off, open DriveSync and go to **Preferences → Desktop Integration → Show
+Service Logos on Folders**.
+
+## What the icons mean
+
+<img src="docs/images/files.png" alt="Files in a synchronized folder: two are synchronized, one is being synchronized, one has a problem and one is only online" width="700">
+
+| Icon | On a file | On a synchronized folder |
+| :---: | --- | --- |
+| <img src="docs/images/icons/synced.svg" alt="Green check mark" width="24"> | Synchronized and saved on this computer | Everything is synchronized |
+| <img src="docs/images/icons/syncing.svg" alt="Two arrows in a circle" width="24"> | Being synchronized | Synchronizing |
+| <img src="docs/images/icons/remote.svg" alt="Cloud with a down arrow" width="24"> | Only online: open it to download | |
+| <img src="docs/images/icons/attention.svg" alt="Red exclamation mark" width="24"> | Has a conflict or another problem | Has a problem: open DriveSync to see it |
+| <img src="docs/images/icons/pending.svg" alt="Yellow clock" width="24"> | | Waiting for a decision from you |
+| <img src="docs/images/icons/inactive.svg" alt="Crossed-out cloud" width="24"> | | DriveSync is not running |
+
+## Requirements
+
+- Fedora 44 or 45
+- DriveSync installed as a Flatpak
+
+There are no packages for other distributions yet.
+
+## Install
+
+```sh
+sudo dnf copr enable rafatosta/drivesync
+sudo dnf install drivesync-nautilus
+nautilus -q
+```
+
+The last command closes Files. Open it again to load the extension.
+
+Then open DriveSync and turn on **Share Synchronization Details** under
+**Preferences → Desktop Integration**. This also lets other apps in your session see
+file names and local folder paths.
+
+## Update
+
+```sh
+sudo dnf upgrade
+nautilus -q
+```
+
+## Remove
+
+1. With Files open, turn off **Show Service Logos on Folders** in DriveSync, under
+   **Preferences → Desktop Integration**, so that the folders get their own icons back.
+2. Run:
+
+   ```sh
+   sudo dnf remove drivesync-nautilus
+   nautilus -q
+   ```
+
+DriveSync and your files are not affected.
+
+## Something not working?
+
+- **No icons appear:** check that DriveSync is open and that **Share Synchronization Details** is
+  on. Then run `nautilus -q` and open Files again.
+- **The folders have no logo:** update DriveSync to 0.1.4 or later and check that **Show Service
+  Logos on Folders** is on.
+- **The folders show a crossed-out cloud:** open DriveSync.
+
+If the problem continues, [open an issue](https://github.com/drivesync-org/nautilus/issues).
+[Installation and updates](docs/INSTALL.md) covers other ways to install.
 
 ## Development
 
-Clone the repository with `git clone https://github.com/drivesync-org/nautilus.git` and enter `nautilus`.
+See [Package builds](docs/BUILD.md) and the [D-Bus contract](docs/DBUS.md).
 
-See [D-Bus contract](docs/DBUS.md) and [Package builds](docs/BUILD.md) for local build and packaging instructions.
+## License
 
-The production `com.rtosta.DriveSync` Flatpak works independently of the extension. Closing the window keeps live status while the background process runs. Quitting clears live states and leaves only cached root markers with an inactive emblem; restarting reconnects automatically. Queries never launch DriveSync. The Devel profile and KDE/Dolphin are outside this Alpha.
-
-To publish a release from a clean `main`, run `make publish-tag 0.1.0`
-with the desired version. The command updates release metadata, runs the tests
-in the Fedora 45 build container, creates a commit and annotated tag, then
-pushes both to `origin` atomically. Retry the same command if the push fails.
+[GPL-3.0 or later](LICENSE)

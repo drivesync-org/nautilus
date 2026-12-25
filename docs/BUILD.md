@@ -73,3 +73,8 @@ never enter the repository. No tag or publication is performed by branch builds.
 
 `SRPM_ONLY=1 bash scripts/build-rpm.sh dist/source` prepares an SRPM without
 native compilation. Container builds include both binary and source packages.
+
+To publish a release from a clean `main`, run `make publish-tag 0.1.0`
+with the desired version. The command updates release metadata, runs the tests
+in the Fedora 45 build container, creates a commit and annotated tag, then
+pushes both to `origin` atomically. Retry the same command if the push fails.
