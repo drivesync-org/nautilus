@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-25
 
-- Show the logo of the service on each managed root folder, in the color and size of the symbols of the current icon theme.
+- Show the logo of the service on each managed root folder, in the color and size of the symbols of the current icon theme. Needs DriveSync 0.1.4 or later.
+- Fix the synchronizing emblem that could stay on a file after its download.
 
 ## 0.1.1 — 2026-12-21
 

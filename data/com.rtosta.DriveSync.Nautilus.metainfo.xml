@@ -18,6 +18,14 @@
   <url type="homepage">https://drivesync-org.github.io/</url>
   <url type="bugtracker">https://github.com/drivesync-org/nautilus/issues</url>
   <releases>
+    <release version="0.1.2" date="2026-12-25" type="stable">
+      <description>
+        <ul>
+          <li>Show the logo of the service on each managed root folder, in the color and size of the symbols of the current icon theme. Needs DriveSync 0.1.4 or later.</li>
+          <li>Fix the synchronizing emblem that could stay on a file after its download.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-21" type="stable">
       <description>
         <ul>

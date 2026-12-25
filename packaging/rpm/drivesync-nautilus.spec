@@ -1,5 +1,5 @@
 Name: drivesync-nautilus
-Version: 0.1.1
+Version: 0.1.2
 Release: 1%{?dist}
 Summary: DriveSync integration for Nautilus
 License: GPL-3.0-or-later
@@ -34,6 +34,10 @@ make test
 %{_datadir}/icons/hicolor/scalable/apps/com.rtosta.DriveSync.Nautilus.svg
 
 %changelog
+* Fri Dec 25 2026 DriveSync Project <rafa.ecomp@gmail.com> - 0.1.2-1
+- Show the logo of the service on each managed root folder.
+- Fix the synchronizing emblem that could stay on a file after its download.
+
 * Mon Dec 21 2026 DriveSync Project <rafa.ecomp@gmail.com> - 0.1.1-1
 - Show the synchronized emblem on local files that are synchronized.
 
