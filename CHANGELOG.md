@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show the logo of the service on each managed root folder, over the folder of the current icon theme.
+
 ## 0.1.1 — 2026-12-21
 
 - Show the synchronized emblem on local files that are synchronized.

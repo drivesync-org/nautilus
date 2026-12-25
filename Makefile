@@ -1,15 +1,16 @@
 PREFIX ?= /usr
 EXTDIR ?= $(shell pkg-config --variable=extensiondir libnautilus-extension-4)
-PKGS = libnautilus-extension-4 gio-unix-2.0 gmodule-2.0
+PKGS = libnautilus-extension-4 gtk4 gio-unix-2.0 gmodule-2.0
+SOURCES = src/adapter.c src/folder_logos.c
 .PHONY: all test install clean
 all: build/libdrivesync-nautilus.so
-build/libdrivesync-nautilus.so: src/adapter.c src/lib.rs Cargo.toml Cargo.lock
+build/libdrivesync-nautilus.so: $(SOURCES) src/folder_logos.h src/lib.rs src/folder_icon.rs $(wildcard src/providers/*.svg) Cargo.toml Cargo.lock
 	cargo build --release --locked --offline
 	mkdir -p build
-	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS) -Wl,-z,defs
+	$(CC) $(CFLAGS) -fPIC -shared -o $@ $(SOURCES) $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS) -Wl,-z,defs
 test: all
 	cargo test --locked --offline
-	$(CC) $(CFLAGS) -DSOURCE_DIR='"$(CURDIR)"' -o build/test-adapter tests/adapter.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
+	$(CC) $(CFLAGS) -DSOURCE_DIR='"$(CURDIR)"' -o build/test-adapter tests/adapter.c src/folder_logos.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
 	build/test-adapter
 	python3 -m unittest discover -s tests -p 'test_release.py'
 install: all
@@ -34,7 +35,7 @@ packages:
 
 .PHONY: live-test
 live-test: all
-	$(CC) $(CFLAGS) -o build/test-live tests/live.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
+	$(CC) $(CFLAGS) -o build/test-live tests/live.c src/folder_logos.c $$(pkg-config --cflags $(PKGS)) target/release/libdrivesync_nautilus.a $$(pkg-config --libs $(PKGS)) -ldl -lpthread -lm $(LDFLAGS)
 	build/test-live
 
 ifeq ($(firstword $(MAKECMDGOALS)),publish-tag)

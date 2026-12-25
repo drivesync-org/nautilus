@@ -11,6 +11,7 @@ BuildRequires: gcc
 BuildRequires: make
 BuildRequires: python3
 BuildRequires: pkgconfig(libnautilus-extension-4)
+BuildRequires: pkgconfig(gtk4)
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(gmodule-2.0)
 Requires: nautilus

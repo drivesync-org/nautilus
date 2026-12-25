@@ -78,6 +78,8 @@ Open Files again from the desktop or run `nautilus`. No system reboot or prior u
 
 ## Uninstalling
 
+First turn off **Show Service Logos on Folders** in DriveSync → Preferences → Desktop Integration, with Files open, so that the folders get their own icons back. Without the extension, the logos stay until you remove each custom icon in the folder's Properties.
+
 Remove the extension:
 
 ```bash

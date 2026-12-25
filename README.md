@@ -5,6 +5,7 @@ DriveSync Nautilus integrates [DriveSync](https://github.com/drivesync-org/drive
 ## Features
 
 - Synchronized, synchronizing, pending, attention and inactive emblems on managed root folders.
+- The logo of Google Drive, Dropbox or OneDrive on each managed root folder, drawn over the folder of your icon theme.
 - Emblems on files: synchronized local files, synchronizing, conflict or attention, and online-only.
 - Symbolic emblems recolored by the GTK theme, legible in light and dark styles.
 - State-aware context actions on root folders and their backgrounds.
@@ -19,6 +20,10 @@ For Fedora 44, 45 and Rawhide, enable `rafatosta/drivesync` with `sudo dnf copr 
 See [Installation and updates](docs/INSTALL.md) for installation, upgrades, same-version reinstalls, unsigned development RPMs, removal and restarting Nautilus.
 
 Live status requires a compatible DriveSync Files1 D-Bus service. Enable **Share Synchronization Details** in DriveSync preferences under Desktop Integration. Cached roots can still be identified when the service is stopped.
+
+## Service logos
+
+Each managed root folder shows the logo of its service as the folder's custom icon in Nautilus. A folder that already has a custom icon keeps it, and an icon you choose or remove later in the folder's Properties is respected. The folder gets its own icon back when the account is disconnected. To turn the logos off, use **Show Service Logos on Folders** in DriveSync preferences under Desktop Integration.
 
 ## Development
 

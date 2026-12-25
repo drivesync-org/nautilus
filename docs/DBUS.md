@@ -10,6 +10,8 @@ Interface: com.rtosta.DriveSync.Files1
 | SyncRootsChanged | (tas) | Complete replacement |
 | GetRootStates | out (ta{ss}) | Revision and complete path-to-state map |
 | RootStatesChanged | (ta{ss}) | Complete replacement |
+| GetRootProviders | out (ta{ss}) | Revision and complete path-to-provider map |
+| RootProvidersChanged | (ta{ss}) | Complete replacement |
 | OpenRoot | in (ss), no output | Absolute root path and action: open or problems |
 
 Unknown or missing states use the generic root emblem when roots are confirmed, without a synchronization warning.
@@ -21,6 +23,12 @@ OpenRoot is a user action; desktop application launch is also attempted as fallb
 Unavailable optional methods cannot confirm synchronization.
 Root paths (not states) are cached privately in the user cache directory; a successful
 empty root snapshot clears the cache. Descendants are queried through GetFileStates as described below.
+
+## Service logos
+
+`GetRootProviders` maps each root to a provider id: `google`, `dropbox` or `onedrive`; other ids have no logo. An empty value means that DriveSync does not know the provider yet, and the folder stays as it is. A root absent from the map for three seconds loses its logo, because DriveSync publishes its roots gradually while it starts. Without the method, or without the service, folders stay as they are.
+
+The logo is a custom icon in the user's GVfs metadata, so nothing is written to the folder. The icon combines the `folder` icon of the current theme with the logo and is drawn again when the theme changes. Generated icons and the list of decorated folders are in `drivesync-nautilus` under the user data directory. `metadata::drivesync-icon` records the icon set by the extension: a custom icon that differs from it belongs to the user and is never changed. Nautilus does not follow metadata changes, so the extension sets the folder's current permissions again to make it read the icon.
 
 ## Manual smoke test
 

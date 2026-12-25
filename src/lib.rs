@@ -1,4 +1,5 @@
 //! Root matching and revision tracking, confined to the Nautilus main context.
+mod folder_icon;
 use std::{cell::RefCell, ffi::{c_char, CStr}, path::PathBuf};
 #[derive(Default)]
 struct Roots { revision: Option<u64>, paths: Vec<PathBuf> }

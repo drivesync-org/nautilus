@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+#include "folder_logos.h"
 
 extern void ds_reset(void);
 extern bool ds_replace(uint64_t revision, const char *const *paths);
@@ -24,8 +25,8 @@ extern bool ds_in_root(const char *path);
 #define EMBLEM_REMOTE "emblem-drivesync-remote-symbolic"
 #define EMBLEM_INACTIVE "emblem-drivesync-inactive-symbolic"
 static GHashTable *states;
-static guint status_signal;
-static guint64 status_revision;
+static guint status_signal, provider_signal;
+static guint64 status_revision, provider_revision;
 static gboolean status_ready;
 static gboolean online;
 static gboolean roots_ready;
@@ -271,6 +272,10 @@ static void clear_service(void) {
     g_clear_object(&cancel);
     if (connection && signal_id) g_dbus_connection_signal_unsubscribe(connection, signal_id);
     if (connection && status_signal) g_dbus_connection_signal_unsubscribe(connection, status_signal);
+    if (connection && provider_signal) g_dbus_connection_signal_unsubscribe(connection, provider_signal);
+    provider_signal = 0;
+    provider_revision = 0;
+    logos_offline();
     if (connection && file_signal) g_dbus_connection_signal_unsubscribe(connection, file_signal);
     status_signal = 0;
     file_signal = 0;
@@ -336,6 +341,28 @@ static void status_changed(GDBusConnection *c, const gchar *sender, const gchar 
     (void)c; (void)path; (void)iface; (void)signal; (void)data;
     if (g_strcmp0(sender, owner) == 0) apply_status(params);
 }
+static void apply_providers(GVariant *value) {
+    if (!g_variant_is_of_type(value, G_VARIANT_TYPE("(ta{ss})"))) return;
+    guint64 revision;
+    g_autoptr(GVariant) providers = NULL;
+    g_variant_get(value, "(t@a{ss})", &revision, &providers);
+    if (revision < provider_revision) return;
+    provider_revision = revision;
+    logos_apply(providers);
+}
+/* A DriveSync without this method leaves the folders as they are. */
+static void providers_reply(GObject *source, GAsyncResult *result, gpointer data) {
+    guint64 requested = *(guint64 *)data;
+    g_free(data);
+    GVariant *v = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, NULL);
+    if (v && active && requested == generation) apply_providers(v);
+    if (v) g_variant_unref(v);
+}
+static void providers_changed(GDBusConnection *c, const gchar *sender, const gchar *path,
+    const gchar *iface, const gchar *signal, GVariant *params, gpointer data) {
+    (void)c; (void)path; (void)iface; (void)signal; (void)data;
+    if (active && owner && g_strcmp0(sender, owner) == 0) apply_providers(params);
+}
 static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique, gpointer data) {
     (void)name; (void)data;
     if (!active) return;
@@ -350,6 +377,10 @@ static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique,
     guint64 *status_requested = g_new(guint64, 1);
     *status_requested = generation;
     g_dbus_connection_call(c, unique, OBJECT, IFACE, "GetRootStates", NULL, G_VARIANT_TYPE("(ta{ss})"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, cancel, status_reply, status_requested);
+    provider_signal = g_dbus_connection_signal_subscribe(c, unique, IFACE, "RootProvidersChanged", OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE, providers_changed, NULL, NULL);
+    guint64 *providers_requested = g_new(guint64, 1);
+    *providers_requested = generation;
+    g_dbus_connection_call(c, unique, OBJECT, IFACE, "GetRootProviders", NULL, G_VARIANT_TYPE("(ta{ss})"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, cancel, providers_reply, providers_requested);
     signal_id = g_dbus_connection_signal_subscribe(c, unique, IFACE, "SyncRootsChanged",
         OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE, changed, NULL, NULL);
     guint64 *requested = g_new(guint64, 1);
@@ -500,6 +531,7 @@ G_MODULE_EXPORT void nautilus_module_initialize(GTypeModule *module) {
     GFile *file = cache_file();
     g_file_load_contents_async(file, NULL, load_done, NULL);
     g_object_unref(file);
+    logos_start();
     watch_id = g_bus_watch_name(G_BUS_TYPE_SESSION, BUS, G_BUS_NAME_WATCHER_FLAGS_NONE,
         appeared, vanished, NULL, NULL);
 }
@@ -510,6 +542,7 @@ G_MODULE_EXPORT void nautilus_module_shutdown(void) {
     if (file_flush) { g_source_remove(file_flush); file_flush = 0; }
     if (file_recheck) { g_source_remove(file_recheck); file_recheck = 0; }
     clear_service();
+    logos_stop();
     g_clear_pointer(&file_states, g_hash_table_unref);
     g_clear_pointer(&file_pending, g_hash_table_unref);
     g_clear_pointer(&roots, g_strfreev);
