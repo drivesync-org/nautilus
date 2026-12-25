@@ -42,7 +42,7 @@ static void omitted_file_details(void) {
     g_assert_null(none->state);
     const gchar *emblem = NULL; gchar *label = NULL;
     online = active = TRUE;
-    g_assert_false(describe_file(requested[0], &emblem, &label));
+    g_assert_false(describe_file(requested[0], NULL, &emblem, &label));
     g_assert_cmpuint(g_hash_table_size(file_pending), ==, 0);
     g_variant_unref(value);
     value = g_variant_ref_sink(g_variant_new_parsed("([('/tmp/Drive/unrequested', 'synced', 'local', 1.0)],)"));
@@ -58,6 +58,7 @@ static void omitted_file_details(void) {
 static void pushed_file_changes(void) {
     const char *paths[] = {"/tmp/Drive", NULL};
     ds_replace(1, paths);
+    active = TRUE;
     owner = g_strdup(":1.7");
     file_states = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, file_free);
     FileState *known = g_new0(FileState, 1);
@@ -86,6 +87,55 @@ static void pushed_file_changes(void) {
     g_clear_pointer(&owner, g_free);
     file_revision = 0;
     ds_reset();
+}
+
+/* One item that Nautilus keeps while its file is renamed. */
+typedef struct { GObject parent; const gchar *path; guint redraws; } TestItem;
+typedef struct { GObjectClass parent; } TestItemClass;
+static GFile *item_location(NautilusFileInfo *info) { return g_file_new_for_path(((TestItem *)info)->path); }
+static void item_redraw(NautilusFileInfo *info) { ((TestItem *)info)->redraws++; }
+static void item_interface(NautilusFileInfoInterface *iface) {
+    iface->get_location = item_location;
+    iface->invalidate_extension_info = item_redraw;
+}
+G_DEFINE_TYPE_WITH_CODE(TestItem, test_item, G_TYPE_OBJECT, G_IMPLEMENT_INTERFACE(NAUTILUS_TYPE_FILE_INFO, item_interface))
+static void test_item_class_init(TestItemClass *klass) { (void)klass; }
+static void test_item_init(TestItem *item) { (void)item; }
+
+static void renamed_file_is_redrawn(void) {
+    const char *paths[] = {"/tmp/Drive", NULL};
+    // DriveSync can report the lost name after or before Nautilus notices the rename.
+    for (int late = 0; late < 2; ++late) {
+        ds_replace(1, paths);
+        file_states = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, file_free);
+        file_pending = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+        online = active = TRUE;
+        TestItem *item = g_object_new(test_item_get_type(), NULL);
+        const gchar *emblem = NULL; gchar *label = NULL;
+        item->path = "/tmp/Drive/a.dsync";
+        g_assert_true(describe_file(item->path, NAUTILUS_FILE_INFO(item), &emblem, &label));
+        g_clear_pointer(&label, g_free);
+        set_file_state("/tmp/Drive/a.dsync", "syncing", "remote-only", 0.5);
+        item->redraws = 0;
+        if (!late) item->path = "/tmp/Drive/a";
+        set_file_state("/tmp/Drive/a.dsync", NULL, NULL, -1);
+        g_assert_cmpuint(item->redraws, ==, late ? 0 : 1);
+        item->path = "/tmp/Drive/a";
+        g_source_remove(file_recheck);
+        recheck_renamed(NULL);
+        g_assert_cmpuint(item->redraws, ==, 1);
+        g_assert_true(describe_file(item->path, NAUTILUS_FILE_INFO(item), &emblem, &label));
+        g_clear_pointer(&label, g_free);
+        g_assert_true(g_hash_table_contains(file_pending, "/tmp/Drive/a"));
+        // The cache does not keep an item that Nautilus dropped.
+        g_object_unref(item);
+        g_assert_null(renamed_item("/tmp/Drive/a", g_hash_table_lookup(file_states, "/tmp/Drive/a")));
+        g_clear_handle_id(&file_flush, g_source_remove);
+        online = FALSE;
+        g_hash_table_unref(file_states); file_states = NULL;
+        g_hash_table_unref(file_pending); file_pending = NULL;
+        ds_reset();
+    }
 }
 
 static void file_emblems(void) {
@@ -120,6 +170,7 @@ int main(int argc, char **argv) {
     g_test_add_func("/adapter/root-presentation", root_presentation);
     g_test_add_func("/adapter/omitted-file-details", omitted_file_details);
     g_test_add_func("/adapter/pushed-file-changes", pushed_file_changes);
+    g_test_add_func("/adapter/renamed-file-is-redrawn", renamed_file_is_redrawn);
     g_test_add_func("/adapter/file-emblems", file_emblems);
     g_test_add_func("/adapter/emblem-files-installed", emblem_files_installed);
     return g_test_run();

@@ -37,13 +37,19 @@ static gchar **roots;
 static guint64 generation;
 static GCancellable *cancel;
 /* state NULL records that DriveSync has no details for a path, so it is not queried again. */
-typedef struct { gchar *state, *availability; gdouble progress; } FileState;
+typedef struct {
+    gchar *state, *availability; gdouble progress;
+    /* The item last presented with this path. Nautilus keeps it, and its emblem, when the file is
+       renamed, as at the end of a download, and does not ask for the new name by itself. */
+    GWeakRef item;
+    gboolean gone;
+} FileState;
 #define FILE_CACHE_LIMIT 8192
 static GHashTable *file_states, *file_pending;
-static guint file_flush, file_signal;
+static guint file_flush, file_signal, file_recheck;
 static guint64 file_revision;
 static gboolean file_request_busy;
-static void file_free(gpointer value) { FileState *state = value; g_free(state->state); g_free(state->availability); g_free(state); }
+static void file_free(gpointer value) { FileState *state = value; g_free(state->state); g_free(state->availability); g_weak_ref_clear(&state->item); g_free(state); }
 static void queue_file(const gchar *path);
 static void invalidate_file(const gchar *path) {
     GFile *location = g_file_new_for_path(path);
@@ -51,15 +57,54 @@ static void invalidate_file(const gchar *path) {
     if (info) { nautilus_file_info_invalidate_extension_info(info); g_object_unref(info); }
     g_object_unref(location);
 }
+/* The presented item of a path that lost its details, when it now has another name. */
+static NautilusFileInfo *renamed_item(const gchar *path, FileState *state) {
+    NautilusFileInfo *info = g_weak_ref_get(&state->item);
+    if (!info) return NULL;
+    GFile *location = nautilus_file_info_get_location(info);
+    gchar *current = location ? g_file_get_path(location) : NULL;
+    gboolean renamed = current && strcmp(current, path) != 0;
+    g_free(current); if (location) g_object_unref(location);
+    if (!renamed) g_clear_object(&info);
+    return info;
+}
+static gboolean redraw_renamed(const gchar *path, FileState *state) {
+    NautilusFileInfo *info = renamed_item(path, state);
+    if (!info) return FALSE;
+    g_weak_ref_set(&state->item, NULL);
+    state->gone = FALSE;
+    nautilus_file_info_invalidate_extension_info(info);
+    g_object_unref(info);
+    return TRUE;
+}
+/* DriveSync can report the lost name before Nautilus notices the rename. */
+static gboolean recheck_renamed(gpointer data) {
+    (void)data; file_recheck = 0;
+    if (!active || !file_states) return G_SOURCE_REMOVE;
+    GHashTableIter iter; gpointer key, value;
+    g_hash_table_iter_init(&iter, file_states);
+    while (g_hash_table_iter_next(&iter, &key, &value)) {
+        FileState *state = value;
+        if (state->gone) redraw_renamed(key, state);
+        state->gone = FALSE;
+    }
+    return G_SOURCE_REMOVE;
+}
 typedef struct { guint64 generation; gchar **paths; } FileRequest;
 /* Stores a presented value and redraws the item only when it differs. */
 static void set_file_state(const gchar *path, const gchar *state, const gchar *availability, gdouble progress) {
     FileState *previous = g_hash_table_lookup(file_states, path);
     if (previous && !g_strcmp0(previous->state, state) && !g_strcmp0(previous->availability, availability) && previous->progress == progress) return;
-    FileState *next = g_new0(FileState, 1);
+    FileState *next = previous;
+    if (!next) {
+        next = g_new0(FileState, 1);
+        g_hash_table_insert(file_states, g_strdup(path), next);
+    }
+    g_free(next->state); g_free(next->availability);
     next->state = g_strdup(state); next->availability = g_strdup(availability); next->progress = progress;
-    g_hash_table_replace(file_states, g_strdup(path), next);
-    invalidate_file(path);
+    next->gone = state == NULL;
+    if (state || !redraw_renamed(path, next)) invalidate_file(path);
+    if (next->gone && !file_recheck) file_recheck = g_timeout_add(1000, recheck_renamed, NULL);
 }
 static void apply_file_states(GVariant *value, gchar **paths) {
     GHashTable *received = g_hash_table_new(g_str_hash, g_str_equal);
@@ -346,7 +391,7 @@ static const gchar *file_emblem(const FileState *state) {
     return NULL;
 }
 /* Presentation of one descendant; unknown paths are queued for an asynchronous query. */
-static gboolean describe_file(const gchar *file, const gchar **emblem, gchar **label) {
+static gboolean describe_file(const gchar *file, NautilusFileInfo *info, const gchar **emblem, gchar **label) {
     if (!ds_in_root(file)) return FALSE;
     FileState *state = g_hash_table_lookup(file_states, file);
     if (!state) {
@@ -355,6 +400,7 @@ static gboolean describe_file(const gchar *file, const gchar **emblem, gchar **l
         state = g_new0(FileState, 1); state->state = g_strdup("unverified"); state->availability = g_strdup("unknown"); state->progress = -1;
         g_hash_table_insert(file_states, g_strdup(file), state); queue_file(file);
     }
+    g_weak_ref_set(&state->item, info);
     if (!state->state) return FALSE;
     *emblem = file_emblem(state);
     const gchar *text = g_strcmp0(state->state, "syncing") == 0 ? (g_strcmp0(state->availability, "remote-only") == 0 ? "Downloading" : "Synchronizing") :
@@ -383,7 +429,7 @@ static NautilusOperationResult update(NautilusInfoProvider *provider, NautilusFi
         GFile *location = nautilus_file_info_get_location(info);
         gchar *file = location ? g_file_get_path(location) : NULL;
         const gchar *emblem = NULL; gchar *label = NULL;
-        if (file && describe_file(file, &emblem, &label)) {
+        if (file && describe_file(file, info, &emblem, &label)) {
             if (emblem) nautilus_file_info_add_emblem(info, emblem);
             nautilus_file_info_add_string_attribute(info, "drivesync::status", label);
         }
@@ -462,6 +508,7 @@ G_MODULE_EXPORT void nautilus_module_shutdown(void) {
     watch_id = 0;
     active = FALSE;
     if (file_flush) { g_source_remove(file_flush); file_flush = 0; }
+    if (file_recheck) { g_source_remove(file_recheck); file_recheck = 0; }
     clear_service();
     g_clear_pointer(&file_states, g_hash_table_unref);
     g_clear_pointer(&file_pending, g_hash_table_unref);
