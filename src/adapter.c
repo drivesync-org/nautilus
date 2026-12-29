@@ -26,6 +26,8 @@ extern bool ds_in_root(const char *path);
 #define EMBLEM_INACTIVE "emblem-drivesync-inactive-symbolic"
 static GHashTable *states;
 static guint status_signal, provider_signal;
+/* Roots on which the user wants no status, also remembered while DriveSync is not running. */
+static GHashTable *hidden;
 static guint64 status_revision, provider_revision;
 static gboolean status_ready;
 static gboolean online;
@@ -219,7 +221,11 @@ static void cache_done(GObject *source, GAsyncResult *result, gpointer data) {
 static void save_cache(void) {
     if (cache_busy) { cache_dirty = TRUE; return; }
     cache_busy = TRUE;
-    GVariant *v = g_variant_ref_sink(g_variant_new_strv((const gchar *const *)roots, -1));
+    // A root without a status needs nothing before DriveSync is back.
+    g_autoptr(GPtrArray) kept = g_ptr_array_new();
+    for (gchar **p = roots; p && *p; ++p)
+        if (!hidden || !g_hash_table_contains(hidden, *p)) g_ptr_array_add(kept, *p);
+    GVariant *v = g_variant_ref_sink(g_variant_new_strv((const gchar *const *)kept->pdata, kept->len));
     gchar *serialized = g_variant_print(v, TRUE);
     GBytes *bytes = g_bytes_new_take(serialized, strlen(serialized));
     GFile *file = cache_file();
@@ -228,6 +234,38 @@ static void save_cache(void) {
     g_object_unref(file);
     g_variant_unref(v);
 }
+static gboolean same_paths(gchar **left, gchar **right) {
+    return left && right && g_strv_equal((const gchar *const *)left, (const gchar *const *)right);
+}
+static void check_roots(GTask *task, gpointer source, gpointer data, GCancellable *cancellable) {
+    (void)source; (void)cancellable;
+    g_autoptr(GStrvBuilder) connected = g_strv_builder_new();
+    for (gchar **p = data; *p; ++p) if (logos_connected(*p)) g_strv_builder_add(connected, *p);
+    g_task_return_pointer(task, g_strv_builder_end(connected), (GDestroyNotify)g_strfreev);
+}
+/* While DriveSync is not running, only folders that are still connected are its roots. */
+static void roots_checked(GObject *source, GAsyncResult *result, gpointer data) {
+    (void)source;
+    gboolean loaded = GPOINTER_TO_INT(data);
+    gchar **checked = g_task_get_task_data(G_TASK(result));
+    gchar **connected = g_task_propagate_pointer(G_TASK(result), NULL);
+    // Roots published in the meantime are newer.
+    if (!connected || !active || online || (loaded ? roots != NULL : !same_paths(roots, checked))) { g_strfreev(connected); return; }
+    gboolean changed = !same_paths(checked, connected);
+    gchar **old = roots;
+    roots = connected;
+    ds_replace(0, (const char *const *)roots);
+    if (changed) save_cache();
+    invalidate(old);
+    invalidate(roots);
+    g_strfreev(old);
+}
+static void start_check(gchar **paths, gboolean loaded) {
+    GTask *task = g_task_new(NULL, NULL, roots_checked, GINT_TO_POINTER(loaded));
+    g_task_set_task_data(task, paths, (GDestroyNotify)g_strfreev);
+    g_task_run_in_thread(task, check_roots);
+    g_object_unref(task);
+}
 static void load_done(GObject *source, GAsyncResult *result, gpointer data) {
     (void)data;
     gchar *contents = NULL;
@@ -235,9 +273,7 @@ static void load_done(GObject *source, GAsyncResult *result, gpointer data) {
         if (active && !roots) {
             GVariant *v = g_variant_parse(G_VARIANT_TYPE("as"), contents, NULL, NULL, NULL);
             if (v) {
-                roots = g_variant_dup_strv(v, NULL);
-                ds_replace(0, (const char *const *)roots);
-                invalidate(roots);
+                start_check(g_variant_dup_strv(v, NULL), TRUE);
                 g_variant_unref(v);
             }
         }
@@ -313,6 +349,19 @@ static void changed(GDBusConnection *c, const gchar *sender, const gchar *path,
     (void)c; (void)path; (void)iface; (void)signal; (void)data;
     if (active && owner && g_strcmp0(sender, owner) == 0) apply(params);
 }
+static gboolean update_hidden(void) {
+    GHashTable *next = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+    GHashTableIter iter; gpointer path, state;
+    g_hash_table_iter_init(&iter, states);
+    while (g_hash_table_iter_next(&iter, &path, &state))
+        if (g_strcmp0(state, "hidden") == 0) g_hash_table_add(next, g_strdup(path));
+    gboolean changed = g_hash_table_size(next) != (hidden ? g_hash_table_size(hidden) : 0);
+    g_hash_table_iter_init(&iter, next);
+    while (!changed && g_hash_table_iter_next(&iter, &path, NULL)) changed = !g_hash_table_contains(hidden, path);
+    if (hidden) g_hash_table_unref(hidden);
+    hidden = next;
+    return changed;
+}
 static void apply_status(GVariant *value) {
     guint64 revision;
     GVariantIter *iter;
@@ -325,6 +374,7 @@ static void apply_status(GVariant *value) {
         g_hash_table_remove_all(states);
         while (g_variant_iter_next(iter, "{&s&s}", &path, &state))
             g_hash_table_replace(states, g_strdup(path), g_strdup(state));
+        if (update_hidden() && roots_ready) save_cache();
         invalidate(roots);
     }
     g_variant_iter_free(iter);
@@ -390,7 +440,10 @@ static void appeared(GDBusConnection *c, const gchar *name, const gchar *unique,
 }
 static void vanished(GDBusConnection *c, const gchar *name, gpointer data) {
     (void)c; (void)name; (void)data;
-    if (active) clear_service();
+    if (!active) return;
+    clear_service();
+    logos_check();
+    if (roots) start_check(g_strdupv(roots), FALSE);
 }
 static gchar *root_path(NautilusFileInfo *info) {
     if (!active || !nautilus_file_info_is_directory(info) || nautilus_file_info_is_gone(info)) return NULL;
@@ -405,6 +458,7 @@ static gchar *root_path(NautilusFileInfo *info) {
 typedef struct { const gchar *emblem, *label, *action; } Presentation;
 static Presentation presentation(const gchar *path) {
     const gchar *state = states && status_ready && roots_ready ? g_hash_table_lookup(states, path) : NULL;
+    if (hidden && g_hash_table_contains(hidden, path)) return (Presentation){NULL, "Open DriveSync", "open"};
     if (!online) return (Presentation){EMBLEM_INACTIVE, "DriveSync is not running", "open"};
     if (g_strcmp0(state, "synced") == 0) return (Presentation){EMBLEM_SYNCED, "Files synchronized — Open DriveSync", "open"};
     if (g_strcmp0(state, "syncing") == 0) return (Presentation){EMBLEM_SYNCING, "Synchronizing — Open DriveSync", "open"};
@@ -547,6 +601,7 @@ G_MODULE_EXPORT void nautilus_module_shutdown(void) {
     g_clear_pointer(&file_pending, g_hash_table_unref);
     g_clear_pointer(&roots, g_strfreev);
     g_clear_pointer(&states, g_hash_table_unref);
+    g_clear_pointer(&hidden, g_hash_table_unref);
     ds_reset();
 }
 G_MODULE_EXPORT void nautilus_module_list_types(const GType **types, int *count) {

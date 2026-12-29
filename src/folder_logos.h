@@ -5,6 +5,11 @@
 void logos_start(void);
 /* Complete a{ss} mapping of roots to provider ids published by DriveSync. */
 void logos_apply(GVariant *providers);
-/* DriveSync left the bus: folders keep their logo. */
+/* DriveSync left the bus: folders keep their logo while they are still connected. */
 void logos_offline(void);
+/* Takes the logo from folders that were disconnected. Only used while DriveSync is not running. */
+void logos_check(void);
+/* Whether DriveSync still keeps its record in a folder. A folder that cannot be read counts as
+   connected. Blocks on file access: call it from a worker thread. */
+gboolean logos_connected(const gchar *path);
 void logos_stop(void);

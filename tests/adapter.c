@@ -25,6 +25,67 @@ static void root_presentation(void) {
     g_hash_table_unref(states); states = NULL;
 }
 
+static void root_status_hidden(void) {
+    states = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    online = TRUE;
+    g_autoptr(GVariant) none = g_variant_ref_sink(g_variant_new_parsed("(uint64 1, {'/tmp/Drive': 'hidden', '/tmp/Other': 'synced'})"));
+    apply_status(none);
+    roots_ready = TRUE;
+    g_assert_null(presentation("/tmp/Drive").emblem);
+    g_assert_cmpstr(presentation("/tmp/Other").emblem, ==, EMBLEM_SYNCED);
+    // The choice outlives the service.
+    clear_service();
+    g_assert_null(presentation("/tmp/Drive").emblem);
+    g_assert_cmpstr(presentation("/tmp/Other").emblem, ==, EMBLEM_INACTIVE);
+    online = roots_ready = TRUE;
+    g_autoptr(GVariant) shown = g_variant_ref_sink(g_variant_new_parsed("(uint64 1, {'/tmp/Drive': 'synced', '/tmp/Other': 'synced'})"));
+    roots_ready = FALSE;
+    apply_status(shown);
+    roots_ready = TRUE;
+    g_assert_cmpstr(presentation("/tmp/Drive").emblem, ==, EMBLEM_SYNCED);
+    clear_service();
+    g_clear_pointer(&hidden, g_hash_table_unref);
+    g_hash_table_unref(states); states = NULL;
+}
+
+static void wait_for_check(void) {
+    for (int i = 0; i < 200 && (!roots || g_strv_length(roots) != 1 || cache_busy); i++) {
+        g_main_context_iteration(NULL, FALSE);
+        g_usleep(10000);
+    }
+}
+/* Folders disconnected while Files was closed, or just before DriveSync stopped, are forgotten. */
+static void disconnected_roots_are_forgotten(void) {
+    g_autofree gchar *base = g_dir_make_tmp("drivesync-roots-XXXXXX", NULL);
+    g_autofree gchar *kept = g_build_filename(base, "kept", NULL);
+    g_autofree gchar *left = g_build_filename(base, "left", NULL);
+    g_autofree gchar *conflict = g_build_filename(base, "conflict", NULL);
+    g_autofree gchar *private = g_build_filename(kept, ".drivesync", NULL);
+    g_autofree gchar *marker = g_build_filename(private, "root-one.json", NULL);
+    g_autofree gchar *archive = g_build_filename(conflict, ".drivesync", "conflicts", NULL);
+    g_autofree gchar *missing = g_build_filename(base, "missing", NULL);
+    g_assert_cmpint(g_mkdir_with_parents(private, 0700), ==, 0);
+    g_assert_cmpint(g_mkdir_with_parents(left, 0700), ==, 0);
+    g_assert_cmpint(g_mkdir_with_parents(archive, 0700), ==, 0);
+    g_assert_true(g_file_set_contents(marker, "{}", -1, NULL));
+    g_assert_true(logos_connected(kept));
+    g_assert_false(logos_connected(left));
+    g_assert_false(logos_connected(conflict));
+    g_assert_true(logos_connected(missing));
+    active = TRUE; online = FALSE;
+    const gchar *stored[] = {left, kept, conflict, NULL};
+    for (int loaded = 0; loaded < 2; loaded++) {
+        roots = loaded ? NULL : g_strdupv((gchar **)stored);
+        start_check(g_strdupv((gchar **)stored), loaded);
+        wait_for_check();
+        g_assert_cmpuint(g_strv_length(roots), ==, 1);
+        g_assert_true(ds_is_root(kept));
+        g_assert_false(ds_is_root(left));
+        g_clear_pointer(&roots, g_strfreev);
+    }
+    ds_reset();
+}
+
 static void omitted_file_details(void) {
     const char *paths[] = {"/tmp/Drive", NULL};
     ds_replace(1, paths);
@@ -166,8 +227,10 @@ static void emblem_files_installed(void) {
 }
 
 int main(int argc, char **argv) {
-    g_test_init(&argc, &argv, NULL);
+    g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
     g_test_add_func("/adapter/root-presentation", root_presentation);
+    g_test_add_func("/adapter/root-status-hidden", root_status_hidden);
+    g_test_add_func("/adapter/disconnected-roots-are-forgotten", disconnected_roots_are_forgotten);
     g_test_add_func("/adapter/omitted-file-details", omitted_file_details);
     g_test_add_func("/adapter/pushed-file-changes", pushed_file_changes);
     g_test_add_func("/adapter/renamed-file-is-redrawn", renamed_file_is_redrawn);
