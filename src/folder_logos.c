@@ -28,10 +28,12 @@ static guint removal;
 static GtkIconTheme *theme;
 static gulong theme_signal;
 
-typedef struct { GHashTable *wanted; GFile *folder; gchar color[8]; } Job;
+/* dropped: folders found disconnected, when the job checks for them. */
+typedef struct { GHashTable *wanted, *dropped; GFile *folder; gchar color[8]; gboolean check; } Job;
 static void job_free(gpointer data) {
     Job *job = data;
     if (job->wanted) g_hash_table_unref(job->wanted);
+    if (job->dropped) g_hash_table_unref(job->dropped);
     g_clear_object(&job->folder);
     g_free(job);
 }
@@ -120,6 +122,17 @@ static gboolean set_icon(const gchar *path, const gchar *icon) {
     else put(folder, OURS, ours);
     return TRUE;
 }
+gboolean logos_connected(const gchar *path) {
+    if (!g_file_test(path, G_FILE_TEST_IS_DIR)) return TRUE; // Not mounted now, or removed.
+    g_autofree gchar *private = g_build_filename(path, ".drivesync", NULL);
+    g_autoptr(GError) error = NULL;
+    g_autoptr(GDir) dir = g_dir_open(private, 0, &error);
+    if (!dir) return !g_error_matches(error, G_FILE_ERROR, G_FILE_ERROR_NOENT);
+    const gchar *name;
+    while ((name = g_dir_read_name(dir)))
+        if (g_str_has_prefix(name, "root-") && g_str_has_suffix(name, ".json")) return TRUE;
+    return FALSE;
+}
 static void remove_unused_icons(GHashTable *used) {
     g_autofree gchar *directory = data_path(NULL);
     g_autoptr(GDir) dir = g_dir_open(directory, 0, NULL);
@@ -138,6 +151,15 @@ static void work(GTask *task, gpointer source, gpointer data, GCancellable *canc
     if (!job->wanted) { g_task_return_pointer(task, stored, (GDestroyNotify)g_hash_table_unref); return; }
     g_autofree gchar *folder = folder_data_uri(job->folder);
     GHashTableIter iter; gpointer path, provider;
+    if (job->check) {
+        job->dropped = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+        g_hash_table_iter_init(&iter, job->wanted);
+        while (g_hash_table_iter_next(&iter, &path, NULL)) {
+            if (logos_connected(path)) continue;
+            g_hash_table_add(job->dropped, g_strdup(path));
+            g_hash_table_iter_remove(&iter);
+        }
+    }
     // Recorded before any folder changes, so that no logo is ever left without a record.
     g_autoptr(GHashTable) all = new_map();
     g_hash_table_iter_init(&iter, stored);
@@ -213,11 +235,16 @@ static void finished(GObject *source, GAsyncResult *result, gpointer data) {
     GHashTable *stored = g_task_propagate_pointer(G_TASK(result), NULL);
     running = FALSE;
     if (!started) { if (stored) g_hash_table_unref(stored); return; }
-    if (stored) {
-        wanted = stored;
-        again = TRUE;
-        if (latest) { GVariant *value = g_steal_pointer(&latest); logos_apply(value); g_variant_unref(value); }
+    Job *job = g_task_get_task_data(G_TASK(result));
+    gboolean dropped = job->dropped && g_hash_table_size(job->dropped);
+    if (dropped) {
+        GHashTableIter iter; gpointer path;
+        g_hash_table_iter_init(&iter, job->dropped);
+        while (g_hash_table_iter_next(&iter, &path, NULL)) g_hash_table_remove(wanted, path);
     }
+    if (stored) { wanted = stored; again = TRUE; }
+    // DriveSync may have published its folders in the meantime.
+    if ((stored || dropped) && latest) { GVariant *value = g_steal_pointer(&latest); logos_apply(value); g_variant_unref(value); }
     if (again) run();
 }
 static void run(void) {
@@ -225,6 +252,7 @@ static void run(void) {
     running = TRUE; again = FALSE;
     Job *job = g_new0(Job, 1);
     if (wanted) {
+        job->check = !latest;
         job->wanted = new_map();
         GHashTableIter iter; gpointer key, value;
         g_hash_table_iter_init(&iter, wanted);
@@ -278,6 +306,7 @@ void logos_offline(void) {
     g_clear_handle_id(&removal, g_source_remove);
     g_clear_pointer(&latest, g_variant_unref);
 }
+void logos_check(void) { if (started && wanted) run(); }
 void logos_start(void) {
     started = TRUE;
     GdkDisplay *display = gdk_display_get_default();

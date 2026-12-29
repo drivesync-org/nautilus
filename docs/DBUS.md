@@ -24,9 +24,13 @@ Unavailable optional methods cannot confirm synchronization.
 Root paths (not states) are cached privately in the user cache directory; a successful
 empty root snapshot clears the cache. Descendants are queried through GetFileStates as described below.
 
+## Folders while DriveSync is not running
+
+The extension remembers the roots and their logos while the service is away. DriveSync keeps a `.drivesync/root-*.json` file in each connected folder and removes it when the account is disconnected, so a folder that exists without that file is forgotten: it loses the emblem and the logo. A folder that is not mounted or cannot be read stays as it is. The check runs in a worker thread, when the module loads and when the service leaves the bus.
+
 ## Service logos
 
-`GetRootProviders` maps each root to a provider id: `google`, `dropbox` or `onedrive`; other ids have no logo. An empty value means that DriveSync does not know the provider yet, and the folder stays as it is. A root absent from the map for three seconds loses its logo, because DriveSync publishes its roots gradually while it starts. Without the method, or without the service, folders stay as they are.
+`GetRootProviders` maps each root to a provider id: `google`, `dropbox` or `onedrive`; other ids have no logo. An empty value means that DriveSync does not know the provider yet, and the folder stays as it is. A root absent from the map for three seconds loses its logo, because DriveSync publishes its roots gradually while it starts. Without the method, folders stay as they are.
 
 The logo is a custom icon in the user's GVfs metadata, so nothing is written to the folder. The icon combines the `folder` icon of the current theme with the logo, in the color of the back of the folder or a shade of its front when both are similar, and is drawn again when the theme changes. Generated icons and the list of decorated folders are in `drivesync-nautilus` under the user data directory. `metadata::drivesync-icon` records the icon set by the extension: a custom icon that differs from it belongs to the user and is never changed. Nautilus does not follow metadata changes, so the extension sets the folder's current permissions again to make it read the icon.
 
@@ -61,7 +65,7 @@ the extension asks Nautilus to refresh that same item, which queries the new pat
 
 Emblems are symbolic icons (`emblem-drivesync-*-symbolic`) because Nautilus draws them at 16 px with a dimmed style; the theme recolors foreground, `success`, `warning` and `error` classes. Roots map `synced`, `syncing`, `pending`, `attention` and inactivity to dedicated emblems, and confirmed roots in any other state to the generic cloud emblem. Descendants show emblems for `syncing`, `conflict` or `attention`, `remote-only` availability, and `synced` files with `local` availability; other states appear only in the DriveSync column.
 
-Root `checking` is neutral, `syncing` indicates running mutations, `synced` indicates healthy idle operation, `pending` indicates intervention, and `attention` indicates a concrete problem. Unknown states retain the generic management emblem. Omitted paths in complete file replies clear previously cached file status.
+Root `checking` is neutral, `syncing` indicates running mutations, `synced` indicates healthy idle operation, `pending` indicates intervention, and `attention` indicates a concrete problem. `hidden` means that the user wants no status on roots: they get no emblem, also while the service is away. Unknown states retain the generic management emblem. Omitted paths in complete file replies clear previously cached file status.
 
 For transport acceptance against the installed production Flatpak, run `make
 live-test`, quit DriveSync normally, then start it within 60 seconds. The observer

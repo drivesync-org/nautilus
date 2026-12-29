@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Take the logo and the status from folders that were disconnected while Files was closed, or just before DriveSync stopped. Needs the DriveSync version that follows 0.1.7.
+- Follow the DriveSync preference that hides the status on synchronized folders.
+
 ## 0.1.2 — 2026-12-25
 
 - Show the logo of the service on each managed root folder, in the color and size of the symbols of the current icon theme. Needs DriveSync 0.1.4 or later.
