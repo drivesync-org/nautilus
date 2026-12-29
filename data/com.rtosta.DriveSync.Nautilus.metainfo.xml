@@ -18,6 +18,14 @@
   <url type="homepage">https://drivesync-org.github.io/</url>
   <url type="bugtracker">https://github.com/drivesync-org/nautilus/issues</url>
   <releases>
+    <release version="0.1.3" date="2026-12-29" type="stable">
+      <description>
+        <ul>
+          <li>Take the logo and the status from folders that were disconnected while Files was closed, or just before DriveSync stopped. Needs DriveSync 0.1.8 or later.</li>
+          <li>Follow the DriveSync preference that hides the status on synchronized folders. Needs DriveSync 0.1.8 or later.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.2" date="2026-12-25" type="stable">
       <description>
         <ul>
