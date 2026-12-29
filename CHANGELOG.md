@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 — 2026-12-29
 
-- Take the logo and the status from folders that were disconnected while Files was closed, or just before DriveSync stopped. Needs the DriveSync version that follows 0.1.7.
-- Follow the DriveSync preference that hides the status on synchronized folders.
+- Take the logo and the status from folders that were disconnected while Files was closed, or just before DriveSync stopped. Needs DriveSync 0.1.8 or later.
+- Follow the DriveSync preference that hides the status on synchronized folders. Needs DriveSync 0.1.8 or later.
 
 ## 0.1.2 — 2026-12-25
 
